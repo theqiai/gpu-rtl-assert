@@ -1,0 +1,7 @@
+soc_scale,arm,uma_mode,probe_words,rules,cycles,chunks,toggles,toggling_bits,rule_hits,rule_fails,rules_hit,rules_failed,toggle_mismatches,rule_mismatches,gpu_error,workload_check,gate
+S1_1core,T1_m4_uma_zerocopy,gpu,256,4096,801541,49,53959093,1112,940162434,337573423,3038,1964,0,0,0,PASSED,PASS
+S1_1core,C3_gpu_explicit_copy_ablation,copy,256,4096,801541,49,53959093,1112,940162434,337573423,3038,1964,0,0,0,PASSED,PASS
+S2_4core_L2,T1_m4_uma_zerocopy,gpu,1024,4096,210666,13,60218049,4778,221635060,78549174,3025,2067,0,0,0,PASSED,PASS
+S2_4core_L2,C3_gpu_explicit_copy_ablation,copy,1024,4096,210666,13,60218049,4778,221635060,78549174,3025,2067,0,0,0,PASSED,PASS
+S3_16core_L2_L3,T1_m4_uma_zerocopy,gpu,4096,4096,127058,8,54276746,18342,136571146,45663531,3089,2099,0,0,0,PASSED,PASS
+S3_16core_L2_L3,C3_gpu_explicit_copy_ablation,copy,4096,4096,127058,8,54276746,18342,136571146,45663531,3089,2099,0,0,0,PASSED,PASS

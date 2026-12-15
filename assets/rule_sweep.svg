@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" width="720" height="340" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+<rect width="720" height="340" fill="#ffffff"/>
+<line x1="64" x2="510" y1="288.0" y2="288.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="292.0" text-anchor="end" fill="#666">0</text>
+<line x1="64" x2="510" y1="230.2" y2="230.2" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="234.2" text-anchor="end" fill="#666">4</text>
+<line x1="64" x2="510" y1="172.4" y2="172.4" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="176.4" text-anchor="end" fill="#666">8</text>
+<line x1="64" x2="510" y1="114.7" y2="114.7" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="118.7" text-anchor="end" fill="#666">12</text>
+<line x1="64" x2="510" y1="56.9" y2="56.9" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="60.9" text-anchor="end" fill="#666">16</text>
+<text x="64.0" y="306" text-anchor="middle" fill="#666">64</text>
+<text x="212.7" y="306" text-anchor="middle" fill="#666">512</text>
+<text x="361.3" y="306" text-anchor="middle" fill="#666">4K</text>
+<text x="460.4" y="306" text-anchor="middle" fill="#666">16K</text>
+<text x="510.0" y="306" text-anchor="middle" fill="#666">32K</text>
+<text x="287" y="330" text-anchor="middle" fill="#333">live rules</text>
+<text x="16" y="158" text-anchor="middle" fill="#333" transform="rotate(-90 16 158)">simulation speed (kHz)</text>
+<polyline points="64.0,62.2 212.7,60.6 361.3,61.1 460.4,61.7 510.0,61.9" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="64.0" cy="62.2" r="4" fill="#257de0" stroke="#fff" stroke-width="2"><title>64 rules: 15.63 kHz</title></circle>
+<circle cx="212.7" cy="60.6" r="4" fill="#257de0" stroke="#fff" stroke-width="2"><title>512 rules: 15.74 kHz</title></circle>
+<circle cx="361.3" cy="61.1" r="4" fill="#257de0" stroke="#fff" stroke-width="2"><title>4,096 rules: 15.71 kHz</title></circle>
+<circle cx="460.4" cy="61.7" r="4" fill="#257de0" stroke="#fff" stroke-width="2"><title>16,384 rules: 15.67 kHz</title></circle>
+<circle cx="510.0" cy="61.9" r="4" fill="#257de0" stroke="#fff" stroke-width="2"><title>32,768 rules: 15.65 kHz</title></circle>
+<text x="534" y="59.9" fill="#222">rules on the GPU</text>
+<text x="534" y="75.9" fill="#666">15.65 kHz at 32,768</text>
+<polyline points="64.0,70.0 212.7,72.9 361.3,95.0 460.4,146.3 510.0,186.3" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="64.0" cy="70.0" r="4" fill="#f47230" stroke="#fff" stroke-width="2"><title>64 rules: 15.09 kHz</title></circle>
+<circle cx="212.7" cy="72.9" r="4" fill="#f47230" stroke="#fff" stroke-width="2"><title>512 rules: 14.89 kHz</title></circle>
+<circle cx="361.3" cy="95.0" r="4" fill="#f47230" stroke="#fff" stroke-width="2"><title>4,096 rules: 13.36 kHz</title></circle>
+<circle cx="460.4" cy="146.3" r="4" fill="#f47230" stroke="#fff" stroke-width="2"><title>16,384 rules: 9.81 kHz</title></circle>
+<circle cx="510.0" cy="186.3" r="4" fill="#f47230" stroke="#fff" stroke-width="2"><title>32,768 rules: 7.04 kHz</title></circle>
+<text x="534" y="184.3" fill="#222">rules on the CPU, per cycle</text>
+<text x="534" y="200.3" fill="#666">7.04 kHz at 32,768</text>
+</svg>

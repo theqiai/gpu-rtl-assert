@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gpu-rtl-assert: checking rules on the GPU beside a live RTL simulation</title>
+<meta name="description" content="A zero-copy capture and checking pipeline for Verilator on Apple silicon. Open source, with a technical report and all data.">
+<style>
+  :root { --bg:#ffffff; --fg:#1c1c1e; --muted:#5f6368; --line:#e3e3e6; --card:#f6f7f9; --accent:#1757ac; --btn:#1c1c1e; --btnfg:#ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141416; --fg:#ededf0; --muted:#a0a3a8; --line:#2c2c30; --card:#1d1d21; --accent:#6aabf1; --btn:#ededf0; --btnfg:#141416; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 56px 22px 80px; }
+  h1 { font-size: 2.1rem; line-height:1.2; text-align:center; margin: 0 0 14px; letter-spacing:-0.01em; text-wrap: balance; }
+  h2 { font-size: 1.35rem; margin: 52px 0 12px; }
+  .by { text-align:center; color:var(--muted); margin:0; }
+  .by b { color:var(--fg); font-weight:600; }
+  .links { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin: 26px 0 8px; }
+  .links a { background:var(--btn); color:var(--btnfg); text-decoration:none; padding:9px 18px; border-radius:999px; font-size:.95rem; font-weight:600; }
+  .links a.alt { background:transparent; color:var(--fg); border:1px solid var(--line); }
+  a { color:var(--accent); }
+  p { margin: 0 0 14px; }
+  .lede { font-size:1.08rem; }
+  figure { margin: 26px 0; }
+  figure img { width:100%; height:auto; border-radius:10px; background:#fff; border:1px solid var(--line); }
+  figcaption { color:var(--muted); font-size:.9rem; margin-top:8px; text-align:center; }
+  .stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap:12px; margin: 22px 0; }
+  .stat { background:var(--card); border-radius:12px; padding:16px 18px; }
+  .stat .n { font-size:1.7rem; font-weight:700; letter-spacing:-0.02em; font-variant-numeric: tabular-nums; }
+  .stat .l { color:var(--muted); font-size:.9rem; line-height:1.4; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:.95rem; font-variant-numeric: tabular-nums; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; }
+  th { font-weight:600; color:var(--muted); }
+  ul { padding-left: 20px; } li { margin-bottom:6px; }
+  pre { background:var(--card); border-radius:10px; padding:14px 16px; overflow-x:auto; font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; }
+  code { font-family: ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.92em; }
+  footer { margin-top:60px; color:var(--muted); font-size:.88rem; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Checking Rules on the GPU Beside a Live RTL Simulation</h1>
+  <p class="by"><b>Tianqi Shen</b> · University of Southern California</p>
+  <p class="by">Technical report and open-source code, December 2026</p>
+
+  <div class="links">
+    <a href="https://github.com/theqiai/gpu-rtl-assert/blob/main/paper/gpu-rtl-assert.pdf">Paper (PDF)</a>
+    <a href="https://github.com/theqiai/gpu-rtl-assert">Code</a>
+    <a class="alt" href="https://github.com/theqiai/gpu-rtl-assert/blob/main/docs/study.md">Full lab record</a>
+    <a class="alt" href="https://github.com/theqiai/gpu-rtl-assert/tree/main/results">Data</a>
+  </div>
+
+  <h2>Summary</h2>
+  <p class="lede">Tracing, coverage and assertions are what make RTL simulation useful, and they are what make it slow. This project moves that work off the simulator thread.</p>
+  <p>A Verilator model copies one row of design state per clock cycle into a ring buffer that the CPU and the integrated GPU of an Apple M4 both address. Metal compute kernels count toggles and check rules on full chunks while the simulator keeps running. No RTL is changed.</p>
+
+  <div class="stats">
+    <div class="stat"><div class="n">3.2%</div><div class="l">overhead on a 16-core Vortex model with 4,096 live rules</div></div>
+    <div class="stat"><div class="n">32,768</div><div class="l">rules checked with no measurable change in wall time</div></div>
+    <div class="stat"><div class="n">24 MB</div><div class="l">failure window on disk, where a full VCD is 280 to 295 GB</div></div>
+    <div class="stat"><div class="n">103</div><div class="l">unit-test cases: GPU, CPU reference and oracle agree</div></div>
+  </div>
+
+  <figure>
+    <img src="assets/rule_sweep.svg" alt="Line chart. With rules on the GPU, simulation speed stays at about 15.7 kHz from 64 to 32,768 rules. With rules on the CPU it falls from 15.1 to 7.0 kHz.">
+    <figcaption>Simulation speed against rule count on the 16-core model running <code>sgemm</code>, median of 5 runs.</figcaption>
+  </figure>
+
+  <h2>Results</h2>
+  <p>One Apple M4 Mac mini, Verilator 5.054, single-threaded model. Brackets are 95% confidence intervals, paired within blocks.</p>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Vortex size</th><th>GPU pipeline, 4,096 rules</th><th>SAIF trace</th><th>VCD + rules on CPU</th></tr></thead>
+    <tbody>
+      <tr><td>1 core</td><td>+11.7% [10.9, 12.5]</td><td>13.5x</td><td>12.4x</td></tr>
+      <tr><td>4 cores, L2</td><td>+4.2% [2.1, 6.4]</td><td>7.0x</td><td>4.0x</td></tr>
+      <tr><td>16 cores, L2, L3</td><td>+3.2% [2.3, 4.0]</td><td>5.7x</td><td>3.7x</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:18px">As a use case, 548,132 candidate rules were mined from the design's behaviour in under three minutes of simulation and scored against 1,600 injected single-bit upsets. Mined multi-bit rules caught 49 of the 51 faults that broke the program; the design's own assertions caught 8.</p>
+
+  <figure>
+    <img src="assets/exp3_heatmap.svg" alt="Heatmap of switching activity and stall ratios per design unit over time, for two programs.">
+    <figcaption>Activity and stall map of the 16-core model, computed on the GPU for about 1% of wall time.</figcaption>
+  </figure>
+
+  <h2>What this is not</h2>
+  <ul>
+    <li><b>Not a new method.</b> GPU monitoring of CPU programs, GPU invariant mining and bit-flip scoring of mined assertions all have prior work, cited in the report.</li>
+    <li><b>Not compared with compiled assertions.</b> The CPU baseline is the library's own evaluator, not SystemVerilog assertions compiled by Verilator.</li>
+    <li><b>Zero-copy is worth about 1%</b> at the row sizes that keep overhead low. The hypothesis that it would matter more was not supported.</li>
+    <li><b>The fault result is close to circular:</b> a flipped pipeline-register bit is what a copy rule forbids, and a parity bit would do as well.</li>
+    <li><b>One design, one machine, Metal only.</b></li>
+  </ul>
+
+  <h2>Try it</h2>
+<pre>git clone https://github.com/theqiai/gpu-rtl-assert.git
+cd gpu-rtl-assert
+make test      # needs an Apple-silicon Mac and zstd
+make example</pre>
+
+  <h2>Cite</h2>
+<pre>@techreport{shen2026gpurtlassert,
+  author      = {Tianqi Shen},
+  title       = {Checking Rules on the {GPU} Beside a Live {RTL} Simulation:
+                 A Zero-Copy Pipeline on Unified Memory},
+  institution = {University of Southern California},
+  year        = {2026},
+  url         = {https://github.com/theqiai/gpu-rtl-assert}
+}</pre>
+
+  <footer>Apache 2.0 licence · built on <a href="https://github.com/vortexgpgpu/vortex">Vortex</a> and <a href="https://verilator.org">Verilator</a></footer>
+</main>
+</body>
+</html>

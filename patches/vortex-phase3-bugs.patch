@@ -1,0 +1,594 @@
+diff --git a/hw/rtl/VX_cluster.sv b/hw/rtl/VX_cluster.sv
+index 86fc979..74f387e 100644
+--- a/hw/rtl/VX_cluster.sv
++++ b/hw/rtl/VX_cluster.sv
+@@ -13,6 +13,14 @@
+ 
+ `include "VX_define.vh"
+ 
++// uma-rtl-verify: which cluster carries fault sites BUG-2 and BUG-3
++`ifndef UMA_BUG2_CLUSTER
++`define UMA_BUG2_CLUSTER 2
++`endif
++`ifndef UMA_BUG3_CLUSTER
++`define UMA_BUG3_CLUSTER 1
++`endif
++
+ module VX_cluster import VX_gpu_pkg::*, VX_tlb_pkg::*;
+ #(
+     parameter CLUSTER_ID = 0,
+@@ -169,7 +177,8 @@ module VX_cluster import VX_gpu_pkg::*, VX_tlb_pkg::*;
+     );
+ 
+     VX_gbar_unit #(
+-        .INSTANCE_ID (`SFORMATF(("gbar%0d", CLUSTER_ID)))
++        .INSTANCE_ID (`SFORMATF(("gbar%0d", CLUSTER_ID))),
++        .UMA_BUG_EN  (CLUSTER_ID == `UMA_BUG3_CLUSTER)
+     ) gbar_unit (
+         .clk         (clk),
+         .reset       (reset),
+@@ -232,7 +241,9 @@ module VX_cluster import VX_gpu_pkg::*, VX_tlb_pkg::*;
+         .NC_ENABLE      (1),
+         .PASSTHRU       (!`VX_CFG_L2_ENABLED),
+         .IS_LLC         (L2_IS_LLC),
+-        .AMO_ENABLE     (`VX_CFG_EXT_A_ENABLED)
++        .AMO_ENABLE     (`VX_CFG_EXT_A_ENABLED),
++        .UMA_BUG_SITE   ((CLUSTER_ID == `UMA_BUG2_CLUSTER) ? 2 : 0),
++        .UMA_TAP        (1)
+     ) l2cache (
+         .clk            (clk),
+         .reset          (reset),
+diff --git a/hw/rtl/Vortex.sv b/hw/rtl/Vortex.sv
+index 2b4b49d..2d7c9f9 100644
+--- a/hw/rtl/Vortex.sv
++++ b/hw/rtl/Vortex.sv
+@@ -149,7 +149,9 @@ module Vortex import VX_gpu_pkg::*, VX_trace_pkg::*, VX_tlb_pkg::*; (
+         .NC_ENABLE      (1),
+         .PASSTHRU       (!`VX_CFG_L3_ENABLED),
+         .IS_LLC         (L3_IS_LLC),
+-        .AMO_ENABLE     (`VX_CFG_EXT_A_ENABLED)
++        .AMO_ENABLE     (`VX_CFG_EXT_A_ENABLED),
++        .UMA_BUG_SITE   (1),
++        .UMA_TAP        (1)
+     ) l3cache (
+         .clk            (clk),
+         .reset          (reset),
+diff --git a/hw/rtl/cache/VX_cache.sv b/hw/rtl/cache/VX_cache.sv
+index 7982a79..a493c3a 100644
+--- a/hw/rtl/cache/VX_cache.sv
++++ b/hw/rtl/cache/VX_cache.sv
+@@ -49,7 +49,9 @@ module VX_cache import VX_gpu_pkg::*; #(
+ 
+     parameter IS_LLC                = 0,      // last-level cache: banks own AMO commit + RVA reservation tracking
+ 
+-    parameter AMO_ENABLE            = 0       // synthesize atomic-op logic in the banks
++    parameter AMO_ENABLE            = 0,      // synthesize atomic-op logic in the banks
++
++    parameter UMA_BUG_SITE          = 0       // uma-rtl-verify fault site (see VX_cache_wrap)
+  ) (
+ `ifdef PERF_ENABLE
+     output cache_perf_t     cache_perf,
+@@ -268,6 +270,18 @@ module VX_cache import VX_gpu_pkg::*; #(
+         };
+     end
+     assign per_bank_core_req_fire = per_bank_core_req_valid & per_bank_mem_req_ready;
++
++    // uma-rtl-verify BUG-1 condition: BUG1_COLLIDE or more input ports ask for bank 0 in one cycle.
++`ifndef BUG1_COLLIDE
++`define BUG1_COLLIDE 4
++`endif
++    wire [NUM_REQS-1:0] uma_want_bank0;
++    for (genvar i = 0; i < NUM_REQS; ++i) begin : g_uma_want_bank0
++        assign uma_want_bank0[i] = core_req_valid[i] && (core_req_bid[i] == '0);
++    end
++    wire [`CLOG2(NUM_REQS+1)-1:0] uma_want_bank0_cnt;
++    `POP_COUNT(uma_want_bank0_cnt, uma_want_bank0);
++    wire uma_collide = (32'(uma_want_bank0_cnt) >= `BUG1_COLLIDE);
+ `ifdef PERF_ENABLE
+     wire [PERF_CTR_BITS-1:0] perf_collisions;
+ `endif
+@@ -330,8 +344,10 @@ module VX_cache import VX_gpu_pkg::*; #(
+             .CORE_OUT_BUF (CORE_RSP_BUF_ENABLE ? 3 : 0),
+             .MEM_OUT_BUF  (MEM_REQ_BUF_ENABLE ? 3 : 0),
+             .IS_LLC       (IS_LLC),
+-            .AMO_ENABLE   (AMO_ENABLE)
++            .AMO_ENABLE   (AMO_ENABLE),
++            .UMA_BUG_SITE (UMA_BUG_SITE)
+         ) bank (
++            .uma_collide        ((bank_id == 0) ? uma_collide : 1'b0),
+             .clk                (clk),
+             .reset              (reset),
+         `ifdef PERF_ENABLE
+diff --git a/hw/rtl/cache/VX_cache_bank.sv b/hw/rtl/cache/VX_cache_bank.sv
+index 28576fc..9802e27 100644
+--- a/hw/rtl/cache/VX_cache_bank.sv
++++ b/hw/rtl/cache/VX_cache_bank.sv
+@@ -37,6 +37,7 @@ module VX_cache_bank import VX_gpu_pkg::*; #(
+     parameter IS_LLC            = 0,        // last-level cache: AMOs commit locally here
+     parameter AMO_ENABLE        = 0,        // synthesize atomic-op logic
+     parameter LATENCY           = 2,        // pipeline depth; >2 defers the data array to break the tag->data path
++    parameter UMA_BUG_SITE      = 0,        // uma-rtl-verify fault site (see VX_cache_wrap)
+     parameter MSHR_ADDR_WIDTH   = `LOG2UP(MSHR_SIZE),
+     parameter MEM_TAG_WIDTH     = UUID_WIDTH + MSHR_ADDR_WIDTH,
+     parameter REQ_SEL_WIDTH     = `UP(`CS_REQ_SEL_BITS),
+@@ -44,6 +45,7 @@ module VX_cache_bank import VX_gpu_pkg::*; #(
+ ) (
+     input wire clk,
+     input wire reset,
++    input wire uma_collide,
+ 
+ `ifdef PERF_ENABLE
+     output wire perf_read_miss,
+@@ -1113,6 +1115,88 @@ module VX_cache_bank import VX_gpu_pkg::*; #(
+     `RUNTIME_ASSERT (~fwd_fire || (replay_addr == fbuf_addr_r), ("%t: %s fill-forward address mismatch: addr=0x%0h, staged=0x%0h", $time, INSTANCE_ID, `CS_BANK_TO_FULL_ADDR(replay_addr, BANK_ID), `CS_BANK_TO_FULL_ADDR(fbuf_addr_r, BANK_ID)))
+     `RUNTIME_ASSERT (~(flush_fire && fwd_pending), ("%t: %s flush during fill-forward drain", $time, INSTANCE_ID))
+ 
++    // ---- uma-rtl-verify fault sites on the core response path ----
++    wire                 uma_enq     = (crsp_queue_valid || fwd_head) && crsp_queue_ready;
++    wire [TAG_WIDTH-1:0] uma_cur_tag = crsp_queue_valid ? stC.req.tag : replay_tag;
++    wire                 uma_drop;       // BUG-1: this response is lost
++    wire                 uma_stale;      // BUG-2: this response carries the previous one's tag
++    reg [TAG_WIDTH-1:0]  uma_prev_tag_r;
++
++    if (UMA_BUG_SITE == 1 && BANK_ID == 0) begin : g_uma_bug1
++        // After a collision on this bank, the next response is accepted from
++        // the pipeline and never queued.
++        wire fire;
++        reg  drop_r;
++        VX_uma_bug #(
++            .ID (1)
++        ) uma_bug (
++            .clk   (clk),
++            .reset (reset),
++            .cand  (uma_collide),
++            .info_en (uma_enq && drop_r),
++            .info  (16'(crsp_queue_valid ? stC.req.req_idx : replay_idx)),
++            .fire  (fire)
++        );
++        always @(posedge clk) begin
++            if (reset) begin
++                drop_r <= 1'b0;
++            end else if (fire) begin
++                drop_r <= 1'b1;
++            end else if (uma_enq) begin
++                drop_r <= 1'b0;
++            end
++        end
++        assign uma_drop = drop_r;
++    end else begin : g_no_uma_bug1
++        `UNUSED_VAR (uma_collide)
++        assign uma_drop = 1'b0;
++    end
++
++    if (UMA_BUG_SITE == 2) begin : g_uma_bug2
++        // Two fills in a row into one set (the second evicts once the set is
++        // full): the read answered from the second fill goes out with the tag
++        // of the response before it.
++        reg [`CS_LINE_SEL_BITS-1:0] last_set_r;
++        reg last_valid_r, same_set_r, prev_valid_r;
++        wire [`CS_LINE_SEL_BITS-1:0] fill_set = mem_rsp_addr[`CS_LINE_SEL_BITS-1:0];
++        always @(posedge clk) begin
++            if (reset) begin
++                last_valid_r <= 1'b0;
++                same_set_r   <= 1'b0;
++                prev_valid_r <= 1'b0;
++            end else begin
++                if (fwd_stage) begin
++                    last_valid_r <= 1'b1;
++                    same_set_r   <= last_valid_r && (fill_set == last_set_r);
++                end
++                if (uma_enq) begin
++                    prev_valid_r <= 1'b1;
++                end
++            end
++            if (fwd_stage) begin
++                last_set_r <= fill_set;
++            end
++        end
++        VX_uma_bug #(
++            .ID (2)
++        ) uma_bug (
++            .clk   (clk),
++            .reset (reset),
++            .cand  (fwd_fire && same_set_r && prev_valid_r && (uma_prev_tag_r != replay_tag)),
++            .info_en (uma_stale),
++            .info  (16'(replay_idx)),
++            .fire  (uma_stale)
++        );
++    end else begin : g_no_uma_bug2
++        assign uma_stale = 1'b0;
++    end
++
++    always @(posedge clk) begin
++        if (uma_enq) begin
++            uma_prev_tag_r <= uma_cur_tag;
++        end
++    end
++
+     VX_elastic_buffer #(
+         .DATAW   (TAG_WIDTH + `CS_WORD_WIDTH + REQ_SEL_WIDTH),
+         .SIZE    (CRSQ_QUEUE_SIZE),
+@@ -1120,10 +1204,10 @@ module VX_cache_bank import VX_gpu_pkg::*; #(
+     ) core_rsp_queue (
+         .clk       (clk),
+         .reset     (reset),
+-        .valid_in  (crsp_queue_valid || fwd_head),
++        .valid_in  ((crsp_queue_valid || fwd_head) && ~uma_drop),
+         .ready_in  (crsp_queue_ready),
+         .data_in   (crsp_queue_valid ? {stC.req.tag, crsp_queue_data, stC.req.req_idx}
+-                                     : {replay_tag, fwd_word, replay_idx}),
++                                     : {(uma_stale ? uma_prev_tag_r : replay_tag), fwd_word, replay_idx}),
+         .data_out  ({core_rsp_tag, core_rsp_data, core_rsp_idx}),
+         .valid_out (core_rsp_valid),
+         .ready_out (core_rsp_ready)
+diff --git a/hw/rtl/cache/VX_cache_wrap.sv b/hw/rtl/cache/VX_cache_wrap.sv
+index caff8c3..938fbb0 100644
+--- a/hw/rtl/cache/VX_cache_wrap.sv
++++ b/hw/rtl/cache/VX_cache_wrap.sv
+@@ -56,7 +56,12 @@ module VX_cache_wrap import VX_gpu_pkg::*; #(
+ 
+     parameter IS_LLC                = 0,      // Set when this cache is the LLC (enables AMO completion at this level).
+ 
+-    parameter AMO_ENABLE            = 0       // Enable atomic operations in cache banks.
++    parameter AMO_ENABLE            = 0,      // Enable atomic operations in cache banks.
++
++    // uma-rtl-verify fault site: 0 = none, 1 = LLC response drop (BUG-1), 2 = L2 stale tag (BUG-2)
++    parameter UMA_BUG_SITE          = 0,
++    // uma-rtl-verify: expose the core-side handshakes to the capture hook
++    parameter UMA_TAP               = 0
+  ) (
+ 
+     input wire clk,
+@@ -69,6 +74,31 @@ module VX_cache_wrap import VX_gpu_pkg::*; #(
+     VX_mem_bus_if.master    mem_bus_if [MEM_PORTS]
+ );
+     `STATIC_ASSERT(NUM_BANKS == (1 << `CLOG2(NUM_BANKS)), ("invalid parameter"))
++    `UNUSED_PARAM (UMA_BUG_SITE)
++    `UNUSED_PARAM (UMA_TAP)
++`ifdef UMA_TAPS
++    if (UMA_TAP != 0) begin : g_uma_tap
++        wire [NUM_REQS-1:0]                uma_req_fire, uma_rsp_fire;
++        wire [NUM_REQS-1:0][TAG_WIDTH-1:0] uma_req_tag, uma_rsp_tag;
++        for (genvar i = 0; i < NUM_REQS; ++i) begin : g_ports
++            assign uma_req_fire[i] = core_bus_if[i].req_valid && core_bus_if[i].req_ready && ~core_bus_if[i].req_data.rw;
++            assign uma_req_tag[i]  = core_bus_if[i].req_data.tag;
++            assign uma_rsp_fire[i] = core_bus_if[i].rsp_valid && core_bus_if[i].rsp_ready;
++            assign uma_rsp_tag[i]  = core_bus_if[i].rsp_data.tag;
++        end
++        VX_uma_bus_tap #(
++            .N    (NUM_REQS),
++            .TAGW (TAG_WIDTH)
++        ) tap (
++            .clk      (clk),
++            .reset    (reset),
++            .req_fire (uma_req_fire),
++            .req_tag  (uma_req_tag),
++            .rsp_fire (uma_rsp_fire),
++            .rsp_tag  (uma_rsp_tag)
++        );
++    end
++`endif
+     localparam CACHE_MEM_TAG_WIDTH = `CACHE_MEM_TAG_WIDTH(MSHR_SIZE, NUM_BANKS, MEM_PORTS, UUID_WIDTH);
+     localparam BYPASS_TAG_WIDTH = `CACHE_BYPASS_TAG_WIDTH(NUM_REQS, MEM_PORTS, SECTOR_SIZE, WORD_SIZE, TAG_WIDTH);
+     localparam NC_TAG_WIDTH = `MAX(CACHE_MEM_TAG_WIDTH, BYPASS_TAG_WIDTH) + 1;
+@@ -147,7 +177,8 @@ module VX_cache_wrap import VX_gpu_pkg::*; #(
+             .CORE_OUT_BUF (BYPASS_ENABLE ? 1 : CORE_OUT_BUF),
+             .MEM_OUT_BUF  (BYPASS_ENABLE ? 1 : MEM_OUT_BUF),
+             .IS_LLC       (IS_LLC),
+-            .AMO_ENABLE   (AMO_ENABLE)
++            .AMO_ENABLE   (AMO_ENABLE),
++            .UMA_BUG_SITE (UMA_BUG_SITE)
+         ) cache (
+             .clk            (clk),
+             .reset          (reset),
+diff --git a/hw/rtl/core/VX_scheduler.sv b/hw/rtl/core/VX_scheduler.sv
+index 66e0212..453a2b1 100644
+--- a/hw/rtl/core/VX_scheduler.sv
++++ b/hw/rtl/core/VX_scheduler.sv
+@@ -128,6 +128,47 @@ module VX_scheduler import VX_gpu_pkg::*; #(
+     reg [PERF_CTR_BITS-1:0] cycles;
+ 
+     wire schedule_fire = schedule_valid && schedule_ready;
++
++    // uma-rtl-verify BUG-4: on core BUG4_CORE, lose a warp's decode unlock when
++    // it lands in the cycle another warp is scheduled. The warp stays active
++    // and stalled, and is never scheduled again.
++`ifndef BUG4_CORE
++`define BUG4_CORE 5
++`endif
++    wire uma_bug_fire;
++    if (CORE_ID == `BUG4_CORE) begin : g_uma_bug
++        wire uma_bug_cand = decode_sched_if.valid && decode_sched_if.unlock
++                         && schedule_fire && (schedule_wid != decode_sched_if.wid);
++        VX_uma_bug #(
++            .ID (4)
++        ) uma_bug (
++            .clk   (clk),
++            .reset (reset),
++            .cand  (uma_bug_cand),
++            .info_en (uma_bug_fire),
++            .info  (16'(decode_sched_if.wid)),
++            .fire  (uma_bug_fire)
++        );
++    end else begin : g_no_uma_bug
++        assign uma_bug_fire = 1'b0;
++    end
++
++`ifdef UMA_TAPS
++    wire [`VX_CFG_NUM_WARPS-1:0] uma_tap_warp_active  /* verilator public_flat_rd */ = active_warps;
++    wire [`VX_CFG_NUM_WARPS-1:0] uma_tap_warp_stalled /* verilator public_flat_rd */ = stalled_warps;
++    // Warps held at a barrier: set by the barrier instruction, cleared by the
++    // barrier unit's unlock or by anything else that unstalls the warp.
++    reg  [`VX_CFG_NUM_WARPS-1:0] uma_tap_warp_barwait /* verilator public_flat_rd */;
++    always @(posedge clk) begin
++        if (reset) begin
++            uma_tap_warp_barwait <= '0;
++        end else begin
++            uma_tap_warp_barwait <= (uma_tap_warp_barwait & stalled_warps_n
++                                     & ~(bar_unlock_valid ? bar_unlock_mask : '0))
++                                  | (warp_ctl_if.bar_valid ? ((`VX_CFG_NUM_WARPS)'(1) << warp_ctl_if.wid) : '0);
++        end
++    end
++`endif
+     wire schedule_if_fire = schedule_if.valid && schedule_if.ready;
+ `ifdef VX_CFG_EXT_C_ENABLE
+     // PC advance is driven by decompress_finished under EXT_C;
+@@ -182,7 +223,7 @@ module VX_scheduler import VX_gpu_pkg::*; #(
+         end
+ 
+         // decode unlock
+-        if (decode_sched_if.valid && decode_sched_if.unlock) begin
++        if (decode_sched_if.valid && decode_sched_if.unlock && ~uma_bug_fire) begin
+             stalled_warps_n[decode_sched_if.wid] = 0;
+         end
+ 
+diff --git a/hw/rtl/libs/VX_uma_bug.sv b/hw/rtl/libs/VX_uma_bug.sv
+new file mode 100644
+index 0000000..9fb46d6
+--- /dev/null
++++ b/hw/rtl/libs/VX_uma_bug.sv
+@@ -0,0 +1,72 @@
++// uma-rtl-verify, EXPERIMENT_SPEC.md Phase 3: one injected fault site.
++//
++// `fire` is high for one cycle, once per reset: on the first candidate cycle
++// at or after BUG_ARM_CYCLE that the LFSR lets through (1 in 2**BUG_ODDS_BITS).
++// Built without -DBUG_INJECT_ID=<ID>, or for another ID, `fire` is tied low and
++// the site is the original design.
++
++`include "VX_define.vh"
++
++`ifndef BUG_ARM_CYCLE
++`define BUG_ARM_CYCLE 2000000
++`endif
++`ifndef BUG_ODDS_BITS
++`define BUG_ODDS_BITS 3
++`endif
++
++module VX_uma_bug #(
++    parameter ID = 0
++) (
++    input wire  clk,
++    input wire  reset,
++    input wire  cand,
++    input wire  info_en,        // latch `info`: which port / core / warp the fault hit
++    input wire [15:0] info,
++    output wire fire
++);
++`ifdef BUG_INJECT_ID
++    if (`BUG_INJECT_ID == ID) begin : g_on
++        reg [31:0] cycles;
++        reg [15:0] lfsr;
++        reg        done;
++        // Ground truth for the experiment: read by the capture hook, used by nothing in the design.
++        reg uma_tap_bug_cand /* verilator public_flat_rd */;
++        reg uma_tap_bug_fire /* verilator public_flat_rd */;
++        reg [15:0] uma_tap_bug_info /* verilator public_flat_rd */;
++        wire armed = (cycles >= 32'd`BUG_ARM_CYCLE);
++        wire take  = cand && armed && ~done && (lfsr[`BUG_ODDS_BITS-1:0] == '0);
++        always @(posedge clk) begin
++            if (reset) begin
++                cycles <= '0;
++                lfsr   <= 16'hACE1;
++                done   <= 1'b0;
++                uma_tap_bug_cand <= 1'b0;
++                uma_tap_bug_fire <= 1'b0;
++                uma_tap_bug_info <= '0;
++            end else begin
++                if (cycles != '1) begin
++                    cycles <= cycles + 32'd1;
++                end
++                lfsr <= {lfsr[14:0], lfsr[15] ^ lfsr[13] ^ lfsr[12] ^ lfsr[10]};
++                if (take) begin
++                    done <= 1'b1;
++                end
++                uma_tap_bug_cand <= cand && armed;
++                uma_tap_bug_fire <= take;
++                if (info_en) begin
++                    uma_tap_bug_info <= info;
++                end
++            end
++        end
++        assign fire = take;
++    end else begin : g_off
++        `UNUSED_VAR ({clk, reset, cand, info_en, info})
++        assign fire = 1'b0;
++    end
++`else
++    `UNUSED_PARAM (ID)
++    `UNUSED_VAR ({clk, reset, cand, info_en, info})
++    assign fire = 1'b0;
++`endif
++
++endmodule
+diff --git a/hw/rtl/libs/VX_uma_bus_tap.sv b/hw/rtl/libs/VX_uma_bus_tap.sv
+new file mode 100644
+index 0000000..e7726ba
+--- /dev/null
++++ b/hw/rtl/libs/VX_uma_bus_tap.sv
+@@ -0,0 +1,46 @@
++// uma-rtl-verify, EXPERIMENT_SPEC.md Phase 3: registered copies of the
++// handshake events on N request/response ports, for the capture hook. A tag
++// wider than 32 bits is folded to 32.
++
++`include "VX_define.vh"
++
++module VX_uma_bus_tap #(
++    parameter N    = 1,
++    parameter TAGW = 1
++) (
++    input wire                      clk,
++    input wire                      reset,
++    input wire [N-1:0]              req_fire,   // read requests accepted
++    input wire [N-1:0][TAGW-1:0]    req_tag,
++    input wire [N-1:0]              rsp_fire,   // responses accepted
++    input wire [N-1:0][TAGW-1:0]    rsp_tag
++);
++    reg [N-1:0]       uma_tap_bus_req     /* verilator public_flat_rd */;
++    reg [N-1:0][31:0] uma_tap_bus_req_tag /* verilator public_flat_rd */;
++    reg [N-1:0]       uma_tap_bus_rsp     /* verilator public_flat_rd */;
++    reg [N-1:0][31:0] uma_tap_bus_rsp_tag /* verilator public_flat_rd */;
++
++    wire [N-1:0][31:0] req_tag32, rsp_tag32;
++    for (genvar i = 0; i < N; ++i) begin : g_fold
++        if (TAGW <= 32) begin : g_narrow
++            assign req_tag32[i] = 32'(req_tag[i]);
++            assign rsp_tag32[i] = 32'(rsp_tag[i]);
++        end else begin : g_wide
++            assign req_tag32[i] = req_tag[i][31:0] ^ 32'(req_tag[i][TAGW-1:32]);
++            assign rsp_tag32[i] = rsp_tag[i][31:0] ^ 32'(rsp_tag[i][TAGW-1:32]);
++        end
++    end
++
++    always @(posedge clk) begin
++        if (reset) begin
++            uma_tap_bus_req <= '0;
++            uma_tap_bus_rsp <= '0;
++        end else begin
++            uma_tap_bus_req <= req_fire;
++            uma_tap_bus_rsp <= rsp_fire;
++        end
++        uma_tap_bus_req_tag <= req_tag32;
++        uma_tap_bus_rsp_tag <= rsp_tag32;
++    end
++
++endmodule
+diff --git a/hw/rtl/mem/VX_gbar_unit.sv b/hw/rtl/mem/VX_gbar_unit.sv
+index 9af6345..d168a46 100644
+--- a/hw/rtl/mem/VX_gbar_unit.sv
++++ b/hw/rtl/mem/VX_gbar_unit.sv
+@@ -14,7 +14,8 @@
+ `include "VX_define.vh"
+ 
+ module VX_gbar_unit import VX_gpu_pkg::*; #(
+-    parameter `STRING INSTANCE_ID = ""
++    parameter `STRING INSTANCE_ID = "",
++    parameter UMA_BUG_EN = 0    // uma-rtl-verify: this instance carries fault site BUG-3
+ ) (
+     input wire clk,
+     input wire reset,
+@@ -38,6 +39,47 @@ module VX_gbar_unit import VX_gpu_pkg::*; #(
+     wire rsp_fire  = gbar_bus_if.rsp_valid && gbar_bus_if.rsp_ready;
+     wire rsp_stall = gbar_bus_if.rsp_valid && ~gbar_bus_if.rsp_ready;
+ 
++    // uma-rtl-verify BUG-3: release one arrival early when the arrival that
++    // tips it comes from core BUG3_CORE.
++`ifndef BUG3_CORE
++`define BUG3_CORE 3
++`endif
++    wire uma_bug_cand = req_file
++                     && (gbar_bus_if.req_data.size_m1 != '0)
++                     && (gbar_bus_if.req_data.core_id == NC_WIDTH'(`BUG3_CORE))
++                     && (active_barrier_count[NC_WIDTH-1:0] == (gbar_bus_if.req_data.size_m1 - NC_WIDTH'(1)));
++    wire uma_bug_fire;
++    if (UMA_BUG_EN != 0) begin : g_uma_bug
++        VX_uma_bug #(
++            .ID (3)
++        ) uma_bug (
++            .clk   (clk),
++            .reset (reset),
++            .cand  (uma_bug_cand),
++            .info_en (uma_bug_fire),
++            .info  (16'(gbar_bus_if.req_data.core_id)),
++            .fire  (uma_bug_fire)
++        );
++    end else begin : g_no_uma_bug
++        `UNUSED_VAR (uma_bug_cand)
++        assign uma_bug_fire = 1'b0;
++    end
++    wire release_now = (active_barrier_count[NC_WIDTH-1:0] == gbar_bus_if.req_data.size_m1) || uma_bug_fire;
++
++`ifdef UMA_TAPS
++    reg                uma_tap_gbar_release /* verilator public_flat_rd */;
++    reg [NB_WIDTH-1:0] uma_tap_gbar_id      /* verilator public_flat_rd */;
++    reg [NC_WIDTH-1:0] uma_tap_gbar_need    /* verilator public_flat_rd */;
++    reg [NC_WIDTH-1:0] uma_tap_gbar_core    /* verilator public_flat_rd */;
++    wire [`VX_CFG_NUM_BARRIERS*`VX_CFG_NUM_CORES-1:0] uma_tap_gbar_masks /* verilator public_flat_rd */ = barrier_masks;
++    always @(posedge clk) begin
++        uma_tap_gbar_release <= ~reset && req_file && release_now;
++        uma_tap_gbar_id      <= req_id;
++        uma_tap_gbar_need    <= gbar_bus_if.req_data.size_m1;
++        uma_tap_gbar_core    <= gbar_bus_if.req_data.core_id;
++    end
++`endif
++
+     always @(posedge clk) begin
+         if (reset) begin
+             barrier_masks <= '0;
+@@ -47,7 +89,7 @@ module VX_gbar_unit import VX_gpu_pkg::*; #(
+                 rsp_valid <= 0;
+             end
+             if (req_file) begin
+-                if (active_barrier_count[NC_WIDTH-1:0] == gbar_bus_if.req_data.size_m1) begin
++                if (release_now) begin
+                     barrier_masks[req_id] <= '0;
+                     rsp_valid  <= 1;
+                     rsp_bar_id <= req_id;
+diff --git a/sim/rtlsim/Makefile b/sim/rtlsim/Makefile
+index a2a14f9..a384ac7 100644
+--- a/sim/rtlsim/Makefile
++++ b/sim/rtlsim/Makefile
+@@ -218,7 +218,8 @@ endif
+ ifdef UMA_VERIFY
+ UMA_PROBE_WORDS ?= 1024
+ CXXFLAGS += -DUMA_VERIFY -I$(UMA_VERIFY)/include
+-LDFLAGS += $(UMA_VERIFY)/build/libuma_verify.a -framework Metal -framework Foundation
++UMA_ZSTD ?= $(shell brew --prefix zstd 2>/dev/null || echo /opt/homebrew)
++LDFLAGS += $(UMA_VERIFY)/build/libuma_verify.a $(UMA_ZSTD)/lib/libzstd.a -framework Metal -framework Foundation
+ # What a UMA build is made from besides the model: a change to any of these
+ # regenerates the probes and relinks.
+ UMA_DEPS := $(UMA_VERIFY)/scripts/gen_probes.py $(UMA_VERIFY)/include/uma_verify_pipe.h \
+diff --git a/sim/rtlsim/processor.cpp b/sim/rtlsim/processor.cpp
+index b6940cf..a487f1d 100644
+--- a/sim/rtlsim/processor.cpp
++++ b/sim/rtlsim/processor.cpp
+@@ -153,6 +153,12 @@ public:
+ 
+     // Turn on assertion after reset
+     context_->assertOn(true);
++  #ifdef UMA_VERIFY
++    // A fault-injection run has to reach the monitors: the design's own
++    // assertions would end it first.
++    if (const char* v = std::getenv("UMA_RTL_ASSERT_OFF"); v && *v == '1')
++      context_->assertOn(false);
++  #endif
+   }
+ 
+   ~Impl() {
+@@ -314,6 +320,17 @@ private:
+ 
+   #ifdef UMA_VERIFY
+     uma_hook_.capture(device_->rootp);
++    if (__builtin_expect(uma_hook_.stop_requested(), 0)) {
++      // A monitor fired and its window is recorded: end the run here, with the
++      // hook's report printed and the trace file closed like at a normal exit.
++      this->cout_flush();
++      uma_hook_.finish();
++    #ifdef VCD_OUTPUT
++      tfp_->close();
++    #endif
++      std::fflush(nullptr);
++      std::_Exit(0);
++    }
+   #endif
+ 
+     dram_sim_.tick();

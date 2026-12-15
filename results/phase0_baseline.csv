@@ -1,0 +1,4 @@
+soc_scale,vortex_configs,workload,verification_arm,status,instrs,cycles,ipc,wall_time_ms,effective_khz,model_build_s,verilator,host
+S1_1core,-DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=1,sgemm,C0_bare_verilator,PASSED,336912,801213,0.421,1310,611.6,7,5.054,Apple M4 / macOS 27.2.1
+S2_4core_L2,-DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE,sgemm,C0_bare_verilator,PASSED,336960,201305,1.674,2836,71.0,17,5.054,Apple M4 / macOS 27.2.1
+S3_16core_L2_L3,-DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE,sgemm,C0_bare_verilator,PASSED,337152,52291,6.448,8409,6.2,60,5.054,Apple M4 / macOS 27.2.1

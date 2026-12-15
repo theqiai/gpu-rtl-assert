@@ -1,0 +1,296 @@
+stratum,measure,count,of,pct,ci95_lo,ci95_hi
+all,re-run reproduced the exp4 program verdict and cycle count,1600,1600,100.0,99.8,100.0
+all,re-run reproduced the exp4 bit-rule verdict,1600,1600,100.0,99.8,100.0
+narrow,bit rules fired | faults with any effect,0,7,0.0,0.0,35.4
+narrow,"bit rules, clean fired | faults with any effect",0,7,0.0,0.0,35.4
+narrow,field rules fired | faults with any effect,5,7,71.4,35.9,91.8
+narrow,"field rules, clean fired | faults with any effect",5,7,71.4,35.9,91.8
+narrow,assertion fired | faults with any effect,0,7,0.0,0.0,35.4
+narrow,bit or field rules fired | faults with any effect,5,7,71.4,35.9,91.8
+narrow,"bit or field rules, clean fired | faults with any effect",5,7,71.4,35.9,91.8
+narrow,bit rules or assertion fired | faults with any effect,0,7,0.0,0.0,35.4
+narrow,any of the three fired | faults with any effect,5,7,71.4,35.9,91.8
+narrow,"any of the three, clean rules fired | faults with any effect",5,7,71.4,35.9,91.8
+narrow,"field rules only (no bit rule, no assertion) fired | faults with any effect",5,7,71.4,35.9,91.8
+narrow,COPY rule fired | faults with any effect,3,7,42.9,15.8,75.0
+narrow,"COPY rule fired, clean | faults with any effect",3,7,42.9,15.8,75.0
+narrow,EQUAL rule fired | faults with any effect,5,7,71.4,35.9,91.8
+narrow,"EQUAL rule fired, clean | faults with any effect",5,7,71.4,35.9,91.8
+narrow,ONEHOT rule fired | faults with any effect,0,7,0.0,0.0,35.4
+narrow,"ONEHOT rule fired, clean | faults with any effect",0,7,0.0,0.0,35.4
+narrow,ONEHOT0 rule fired | faults with any effect,1,7,14.3,2.6,51.3
+narrow,"ONEHOT0 rule fired, clean | faults with any effect",1,7,14.3,2.6,51.3
+narrow,bit rules fired | faults that broke the program,0,2,0.0,0.0,65.8
+narrow,"bit rules, clean fired | faults that broke the program",0,2,0.0,0.0,65.8
+narrow,field rules fired | faults that broke the program,2,2,100.0,34.2,100.0
+narrow,"field rules, clean fired | faults that broke the program",2,2,100.0,34.2,100.0
+narrow,assertion fired | faults that broke the program,0,2,0.0,0.0,65.8
+narrow,bit or field rules fired | faults that broke the program,2,2,100.0,34.2,100.0
+narrow,"bit or field rules, clean fired | faults that broke the program",2,2,100.0,34.2,100.0
+narrow,bit rules or assertion fired | faults that broke the program,0,2,0.0,0.0,65.8
+narrow,any of the three fired | faults that broke the program,2,2,100.0,34.2,100.0
+narrow,"any of the three, clean rules fired | faults that broke the program",2,2,100.0,34.2,100.0
+narrow,"field rules only (no bit rule, no assertion) fired | faults that broke the program",2,2,100.0,34.2,100.0
+narrow,COPY rule fired | faults that broke the program,2,2,100.0,34.2,100.0
+narrow,"COPY rule fired, clean | faults that broke the program",2,2,100.0,34.2,100.0
+narrow,EQUAL rule fired | faults that broke the program,2,2,100.0,34.2,100.0
+narrow,"EQUAL rule fired, clean | faults that broke the program",2,2,100.0,34.2,100.0
+narrow,ONEHOT rule fired | faults that broke the program,0,2,0.0,0.0,65.8
+narrow,"ONEHOT rule fired, clean | faults that broke the program",0,2,0.0,0.0,65.8
+narrow,ONEHOT0 rule fired | faults that broke the program,1,2,50.0,9.5,90.5
+narrow,"ONEHOT0 rule fired, clean | faults that broke the program",1,2,50.0,9.5,90.5
+narrow,bit rules fired | masked faults,0,293,0.0,0.0,1.3
+narrow,"bit rules, clean fired | masked faults",0,293,0.0,0.0,1.3
+narrow,field rules fired | masked faults,79,293,27.0,22.2,32.3
+narrow,"field rules, clean fired | masked faults",79,293,27.0,22.2,32.3
+narrow,assertion fired | masked faults,0,293,0.0,0.0,1.3
+narrow,bit or field rules fired | masked faults,79,293,27.0,22.2,32.3
+narrow,"bit or field rules, clean fired | masked faults",79,293,27.0,22.2,32.3
+narrow,bit rules or assertion fired | masked faults,0,293,0.0,0.0,1.3
+narrow,any of the three fired | masked faults,79,293,27.0,22.2,32.3
+narrow,"any of the three, clean rules fired | masked faults",79,293,27.0,22.2,32.3
+narrow,"field rules only (no bit rule, no assertion) fired | masked faults",79,293,27.0,22.2,32.3
+narrow,COPY rule fired | masked faults,31,293,10.6,7.6,14.6
+narrow,"COPY rule fired, clean | masked faults",31,293,10.6,7.6,14.6
+narrow,EQUAL rule fired | masked faults,40,293,13.7,10.2,18.1
+narrow,"EQUAL rule fired, clean | masked faults",40,293,13.7,10.2,18.1
+narrow,ONEHOT rule fired | masked faults,9,293,3.1,1.6,5.7
+narrow,"ONEHOT rule fired, clean | masked faults",9,293,3.1,1.6,5.7
+narrow,ONEHOT0 rule fired | masked faults,0,293,0.0,0.0,1.3
+narrow,"ONEHOT0 rule fired, clean | masked faults",0,293,0.0,0.0,1.3
+narrow,"latency cycles min/median/p90/max, field rules | faults with any effect",1/1/2/2,5,,,
+narrow,"latency cycles min/median/p90/max, field rules, clean | faults with any effect",1/1/2/2,5,,,
+wide,bit rules fired | faults with any effect,0,4,0.0,0.0,49.0
+wide,"bit rules, clean fired | faults with any effect",0,4,0.0,0.0,49.0
+wide,field rules fired | faults with any effect,4,4,100.0,51.0,100.0
+wide,"field rules, clean fired | faults with any effect",4,4,100.0,51.0,100.0
+wide,assertion fired | faults with any effect,0,4,0.0,0.0,49.0
+wide,bit or field rules fired | faults with any effect,4,4,100.0,51.0,100.0
+wide,"bit or field rules, clean fired | faults with any effect",4,4,100.0,51.0,100.0
+wide,bit rules or assertion fired | faults with any effect,0,4,0.0,0.0,49.0
+wide,any of the three fired | faults with any effect,4,4,100.0,51.0,100.0
+wide,"any of the three, clean rules fired | faults with any effect",4,4,100.0,51.0,100.0
+wide,"field rules only (no bit rule, no assertion) fired | faults with any effect",4,4,100.0,51.0,100.0
+wide,COPY rule fired | faults with any effect,4,4,100.0,51.0,100.0
+wide,"COPY rule fired, clean | faults with any effect",4,4,100.0,51.0,100.0
+wide,EQUAL rule fired | faults with any effect,0,4,0.0,0.0,49.0
+wide,"EQUAL rule fired, clean | faults with any effect",0,4,0.0,0.0,49.0
+wide,ONEHOT rule fired | faults with any effect,0,4,0.0,0.0,49.0
+wide,"ONEHOT rule fired, clean | faults with any effect",0,4,0.0,0.0,49.0
+wide,ONEHOT0 rule fired | faults with any effect,0,4,0.0,0.0,49.0
+wide,"ONEHOT0 rule fired, clean | faults with any effect",0,4,0.0,0.0,49.0
+wide,bit rules fired | faults that broke the program,0,2,0.0,0.0,65.8
+wide,"bit rules, clean fired | faults that broke the program",0,2,0.0,0.0,65.8
+wide,field rules fired | faults that broke the program,2,2,100.0,34.2,100.0
+wide,"field rules, clean fired | faults that broke the program",2,2,100.0,34.2,100.0
+wide,assertion fired | faults that broke the program,0,2,0.0,0.0,65.8
+wide,bit or field rules fired | faults that broke the program,2,2,100.0,34.2,100.0
+wide,"bit or field rules, clean fired | faults that broke the program",2,2,100.0,34.2,100.0
+wide,bit rules or assertion fired | faults that broke the program,0,2,0.0,0.0,65.8
+wide,any of the three fired | faults that broke the program,2,2,100.0,34.2,100.0
+wide,"any of the three, clean rules fired | faults that broke the program",2,2,100.0,34.2,100.0
+wide,"field rules only (no bit rule, no assertion) fired | faults that broke the program",2,2,100.0,34.2,100.0
+wide,COPY rule fired | faults that broke the program,2,2,100.0,34.2,100.0
+wide,"COPY rule fired, clean | faults that broke the program",2,2,100.0,34.2,100.0
+wide,EQUAL rule fired | faults that broke the program,0,2,0.0,0.0,65.8
+wide,"EQUAL rule fired, clean | faults that broke the program",0,2,0.0,0.0,65.8
+wide,ONEHOT rule fired | faults that broke the program,0,2,0.0,0.0,65.8
+wide,"ONEHOT rule fired, clean | faults that broke the program",0,2,0.0,0.0,65.8
+wide,ONEHOT0 rule fired | faults that broke the program,0,2,0.0,0.0,65.8
+wide,"ONEHOT0 rule fired, clean | faults that broke the program",0,2,0.0,0.0,65.8
+wide,bit rules fired | faults with a wrong result,0,2,0.0,0.0,65.8
+wide,"bit rules, clean fired | faults with a wrong result",0,2,0.0,0.0,65.8
+wide,field rules fired | faults with a wrong result,2,2,100.0,34.2,100.0
+wide,"field rules, clean fired | faults with a wrong result",2,2,100.0,34.2,100.0
+wide,assertion fired | faults with a wrong result,0,2,0.0,0.0,65.8
+wide,bit or field rules fired | faults with a wrong result,2,2,100.0,34.2,100.0
+wide,"bit or field rules, clean fired | faults with a wrong result",2,2,100.0,34.2,100.0
+wide,bit rules or assertion fired | faults with a wrong result,0,2,0.0,0.0,65.8
+wide,any of the three fired | faults with a wrong result,2,2,100.0,34.2,100.0
+wide,"any of the three, clean rules fired | faults with a wrong result",2,2,100.0,34.2,100.0
+wide,"field rules only (no bit rule, no assertion) fired | faults with a wrong result",2,2,100.0,34.2,100.0
+wide,COPY rule fired | faults with a wrong result,2,2,100.0,34.2,100.0
+wide,"COPY rule fired, clean | faults with a wrong result",2,2,100.0,34.2,100.0
+wide,EQUAL rule fired | faults with a wrong result,0,2,0.0,0.0,65.8
+wide,"EQUAL rule fired, clean | faults with a wrong result",0,2,0.0,0.0,65.8
+wide,ONEHOT rule fired | faults with a wrong result,0,2,0.0,0.0,65.8
+wide,"ONEHOT rule fired, clean | faults with a wrong result",0,2,0.0,0.0,65.8
+wide,ONEHOT0 rule fired | faults with a wrong result,0,2,0.0,0.0,65.8
+wide,"ONEHOT0 rule fired, clean | faults with a wrong result",0,2,0.0,0.0,65.8
+wide,bit rules fired | masked faults,0,296,0.0,0.0,1.3
+wide,"bit rules, clean fired | masked faults",0,296,0.0,0.0,1.3
+wide,field rules fired | masked faults,58,296,19.6,15.5,24.5
+wide,"field rules, clean fired | masked faults",58,296,19.6,15.5,24.5
+wide,assertion fired | masked faults,0,296,0.0,0.0,1.3
+wide,bit or field rules fired | masked faults,58,296,19.6,15.5,24.5
+wide,"bit or field rules, clean fired | masked faults",58,296,19.6,15.5,24.5
+wide,bit rules or assertion fired | masked faults,0,296,0.0,0.0,1.3
+wide,any of the three fired | masked faults,58,296,19.6,15.5,24.5
+wide,"any of the three, clean rules fired | masked faults",58,296,19.6,15.5,24.5
+wide,"field rules only (no bit rule, no assertion) fired | masked faults",58,296,19.6,15.5,24.5
+wide,COPY rule fired | masked faults,44,296,14.9,11.3,19.4
+wide,"COPY rule fired, clean | masked faults",44,296,14.9,11.3,19.4
+wide,EQUAL rule fired | masked faults,21,296,7.1,4.7,10.6
+wide,"EQUAL rule fired, clean | masked faults",21,296,7.1,4.7,10.6
+wide,ONEHOT rule fired | masked faults,0,296,0.0,0.0,1.3
+wide,"ONEHOT rule fired, clean | masked faults",0,296,0.0,0.0,1.3
+wide,ONEHOT0 rule fired | masked faults,0,296,0.0,0.0,1.3
+wide,"ONEHOT0 rule fired, clean | masked faults",0,296,0.0,0.0,1.3
+wide,"latency cycles min/median/p90/max, field rules | faults with any effect",1/1/1/1,4,,,
+wide,"latency cycles min/median/p90/max, field rules, clean | faults with any effect",1/1/1/1,4,,,
+core,bit rules fired | faults with any effect,28,76,36.8,26.9,48.1
+core,"bit rules, clean fired | faults with any effect",24,76,31.6,22.2,42.7
+core,field rules fired | faults with any effect,73,76,96.1,89.0,98.6
+core,"field rules, clean fired | faults with any effect",69,76,90.8,82.2,95.5
+core,assertion fired | faults with any effect,9,76,11.8,6.4,21.0
+core,bit or field rules fired | faults with any effect,73,76,96.1,89.0,98.6
+core,"bit or field rules, clean fired | faults with any effect",73,76,96.1,89.0,98.6
+core,bit rules or assertion fired | faults with any effect,32,76,42.1,31.6,53.3
+core,any of the three fired | faults with any effect,75,76,98.7,92.9,99.8
+core,"any of the three, clean rules fired | faults with any effect",75,76,98.7,92.9,99.8
+core,"field rules only (no bit rule, no assertion) fired | faults with any effect",43,76,56.6,45.4,67.1
+core,COPY rule fired | faults with any effect,59,76,77.6,67.1,85.5
+core,"COPY rule fired, clean | faults with any effect",54,76,71.1,60.0,80.0
+core,EQUAL rule fired | faults with any effect,35,76,46.1,35.3,57.2
+core,"EQUAL rule fired, clean | faults with any effect",29,76,38.2,28.1,49.4
+core,ONEHOT rule fired | faults with any effect,0,76,0.0,0.0,4.8
+core,"ONEHOT rule fired, clean | faults with any effect",0,76,0.0,0.0,4.8
+core,ONEHOT0 rule fired | faults with any effect,21,76,27.6,18.8,38.6
+core,"ONEHOT0 rule fired, clean | faults with any effect",1,76,1.3,0.2,7.1
+core,bit rules fired | faults that broke the program,22,51,43.1,30.5,56.7
+core,"bit rules, clean fired | faults that broke the program",19,51,37.3,25.3,51.0
+core,field rules fired | faults that broke the program,49,51,96.1,86.8,98.9
+core,"field rules, clean fired | faults that broke the program",46,51,90.2,79.0,95.7
+core,assertion fired | faults that broke the program,8,51,15.7,8.2,28.0
+core,bit or field rules fired | faults that broke the program,49,51,96.1,86.8,98.9
+core,"bit or field rules, clean fired | faults that broke the program",49,51,96.1,86.8,98.9
+core,bit rules or assertion fired | faults that broke the program,25,51,49.0,35.9,62.3
+core,any of the three fired | faults that broke the program,51,51,100.0,93.0,100.0
+core,"any of the three, clean rules fired | faults that broke the program",51,51,100.0,93.0,100.0
+core,"field rules only (no bit rule, no assertion) fired | faults that broke the program",26,51,51.0,37.7,64.1
+core,COPY rule fired | faults that broke the program,37,51,72.5,59.1,82.9
+core,"COPY rule fired, clean | faults that broke the program",33,51,64.7,51.0,76.4
+core,EQUAL rule fired | faults that broke the program,29,51,56.9,43.3,69.5
+core,"EQUAL rule fired, clean | faults that broke the program",23,51,45.1,32.3,58.6
+core,ONEHOT rule fired | faults that broke the program,0,51,0.0,0.0,7.0
+core,"ONEHOT rule fired, clean | faults that broke the program",0,51,0.0,0.0,7.0
+core,ONEHOT0 rule fired | faults that broke the program,19,51,37.3,25.3,51.0
+core,"ONEHOT0 rule fired, clean | faults that broke the program",1,51,2.0,0.3,10.3
+core,bit rules fired | faults with a wrong result,20,46,43.5,30.2,57.8
+core,"bit rules, clean fired | faults with a wrong result",17,46,37.0,24.5,51.4
+core,field rules fired | faults with a wrong result,46,46,100.0,92.3,100.0
+core,"field rules, clean fired | faults with a wrong result",43,46,93.5,82.5,97.8
+core,assertion fired | faults with a wrong result,3,46,6.5,2.2,17.5
+core,bit or field rules fired | faults with a wrong result,46,46,100.0,92.3,100.0
+core,"bit or field rules, clean fired | faults with a wrong result",46,46,100.0,92.3,100.0
+core,bit rules or assertion fired | faults with a wrong result,20,46,43.5,30.2,57.8
+core,any of the three fired | faults with a wrong result,46,46,100.0,92.3,100.0
+core,"any of the three, clean rules fired | faults with a wrong result",46,46,100.0,92.3,100.0
+core,"field rules only (no bit rule, no assertion) fired | faults with a wrong result",26,46,56.5,42.2,69.8
+core,COPY rule fired | faults with a wrong result,34,46,73.9,59.7,84.4
+core,"COPY rule fired, clean | faults with a wrong result",30,46,65.2,50.8,77.3
+core,EQUAL rule fired | faults with a wrong result,27,46,58.7,44.3,71.7
+core,"EQUAL rule fired, clean | faults with a wrong result",21,46,45.7,32.2,59.8
+core,ONEHOT rule fired | faults with a wrong result,0,46,0.0,0.0,7.7
+core,"ONEHOT rule fired, clean | faults with a wrong result",0,46,0.0,0.0,7.7
+core,ONEHOT0 rule fired | faults with a wrong result,18,46,39.1,26.4,53.5
+core,"ONEHOT0 rule fired, clean | faults with a wrong result",1,46,2.2,0.4,11.3
+core,bit rules fired | masked faults,0,924,0.0,0.0,0.4
+core,"bit rules, clean fired | masked faults",0,924,0.0,0.0,0.4
+core,field rules fired | masked faults,439,924,47.5,44.3,50.7
+core,"field rules, clean fired | masked faults",435,924,47.1,43.9,50.3
+core,assertion fired | masked faults,0,924,0.0,0.0,0.4
+core,bit or field rules fired | masked faults,439,924,47.5,44.3,50.7
+core,"bit or field rules, clean fired | masked faults",435,924,47.1,43.9,50.3
+core,bit rules or assertion fired | masked faults,0,924,0.0,0.0,0.4
+core,any of the three fired | masked faults,439,924,47.5,44.3,50.7
+core,"any of the three, clean rules fired | masked faults",435,924,47.1,43.9,50.3
+core,"field rules only (no bit rule, no assertion) fired | masked faults",439,924,47.5,44.3,50.7
+core,COPY rule fired | masked faults,324,924,35.1,32.1,38.2
+core,"COPY rule fired, clean | masked faults",320,924,34.6,31.6,37.8
+core,EQUAL rule fired | masked faults,136,924,14.7,12.6,17.1
+core,"EQUAL rule fired, clean | masked faults",129,924,14.0,11.9,16.3
+core,ONEHOT rule fired | masked faults,0,924,0.0,0.0,0.4
+core,"ONEHOT rule fired, clean | masked faults",0,924,0.0,0.0,0.4
+core,ONEHOT0 rule fired | masked faults,0,924,0.0,0.0,0.4
+core,"ONEHOT0 rule fired, clean | masked faults",0,924,0.0,0.0,0.4
+core,"latency cycles min/median/p90/max, field rules | faults with any effect",1/1/1/23524,73,,,
+core,"latency cycles min/median/p90/max, field rules, clean | faults with any effect",1/1/1/1644,69,,,
+all,bit rules fired | faults with any effect,28,87,32.2,23.3,42.6
+all,"bit rules, clean fired | faults with any effect",24,87,27.6,19.3,37.8
+all,field rules fired | faults with any effect,82,87,94.3,87.2,97.5
+all,"field rules, clean fired | faults with any effect",78,87,89.7,81.5,94.5
+all,assertion fired | faults with any effect,9,87,10.3,5.5,18.5
+all,bit or field rules fired | faults with any effect,82,87,94.3,87.2,97.5
+all,"bit or field rules, clean fired | faults with any effect",82,87,94.3,87.2,97.5
+all,bit rules or assertion fired | faults with any effect,32,87,36.8,27.4,47.3
+all,any of the three fired | faults with any effect,84,87,96.6,90.3,98.8
+all,"any of the three, clean rules fired | faults with any effect",84,87,96.6,90.3,98.8
+all,"field rules only (no bit rule, no assertion) fired | faults with any effect",52,87,59.8,49.3,69.4
+all,COPY rule fired | faults with any effect,66,87,75.9,65.9,83.6
+all,"COPY rule fired, clean | faults with any effect",61,87,70.1,59.8,78.7
+all,EQUAL rule fired | faults with any effect,40,87,46.0,35.9,56.4
+all,"EQUAL rule fired, clean | faults with any effect",34,87,39.1,29.5,49.6
+all,ONEHOT rule fired | faults with any effect,0,87,0.0,0.0,4.2
+all,"ONEHOT rule fired, clean | faults with any effect",0,87,0.0,0.0,4.2
+all,ONEHOT0 rule fired | faults with any effect,22,87,25.3,17.3,35.3
+all,"ONEHOT0 rule fired, clean | faults with any effect",2,87,2.3,0.6,8.0
+all,bit rules fired | faults that broke the program,22,55,40.0,28.1,53.2
+all,"bit rules, clean fired | faults that broke the program",19,55,34.5,23.4,47.7
+all,field rules fired | faults that broke the program,53,55,96.4,87.7,99.0
+all,"field rules, clean fired | faults that broke the program",50,55,90.9,80.4,96.1
+all,assertion fired | faults that broke the program,8,55,14.5,7.6,26.2
+all,bit or field rules fired | faults that broke the program,53,55,96.4,87.7,99.0
+all,"bit or field rules, clean fired | faults that broke the program",53,55,96.4,87.7,99.0
+all,bit rules or assertion fired | faults that broke the program,25,55,45.5,33.0,58.5
+all,any of the three fired | faults that broke the program,55,55,100.0,93.5,100.0
+all,"any of the three, clean rules fired | faults that broke the program",55,55,100.0,93.5,100.0
+all,"field rules only (no bit rule, no assertion) fired | faults that broke the program",30,55,54.5,41.5,67.0
+all,COPY rule fired | faults that broke the program,41,55,74.5,61.7,84.2
+all,"COPY rule fired, clean | faults that broke the program",37,55,67.3,54.1,78.2
+all,EQUAL rule fired | faults that broke the program,31,55,56.4,43.3,68.6
+all,"EQUAL rule fired, clean | faults that broke the program",25,55,45.5,33.0,58.5
+all,ONEHOT rule fired | faults that broke the program,0,55,0.0,0.0,6.5
+all,"ONEHOT rule fired, clean | faults that broke the program",0,55,0.0,0.0,6.5
+all,ONEHOT0 rule fired | faults that broke the program,20,55,36.4,24.9,49.6
+all,"ONEHOT0 rule fired, clean | faults that broke the program",2,55,3.6,1.0,12.3
+all,bit rules fired | faults with a wrong result,20,48,41.7,28.8,55.7
+all,"bit rules, clean fired | faults with a wrong result",17,48,35.4,23.4,49.6
+all,field rules fired | faults with a wrong result,48,48,100.0,92.6,100.0
+all,"field rules, clean fired | faults with a wrong result",45,48,93.8,83.2,97.9
+all,assertion fired | faults with a wrong result,3,48,6.2,2.1,16.8
+all,bit or field rules fired | faults with a wrong result,48,48,100.0,92.6,100.0
+all,"bit or field rules, clean fired | faults with a wrong result",48,48,100.0,92.6,100.0
+all,bit rules or assertion fired | faults with a wrong result,20,48,41.7,28.8,55.7
+all,any of the three fired | faults with a wrong result,48,48,100.0,92.6,100.0
+all,"any of the three, clean rules fired | faults with a wrong result",48,48,100.0,92.6,100.0
+all,"field rules only (no bit rule, no assertion) fired | faults with a wrong result",28,48,58.3,44.3,71.2
+all,COPY rule fired | faults with a wrong result,36,48,75.0,61.2,85.1
+all,"COPY rule fired, clean | faults with a wrong result",32,48,66.7,52.5,78.3
+all,EQUAL rule fired | faults with a wrong result,27,48,56.2,42.3,69.3
+all,"EQUAL rule fired, clean | faults with a wrong result",21,48,43.8,30.7,57.7
+all,ONEHOT rule fired | faults with a wrong result,0,48,0.0,0.0,7.4
+all,"ONEHOT rule fired, clean | faults with a wrong result",0,48,0.0,0.0,7.4
+all,ONEHOT0 rule fired | faults with a wrong result,18,48,37.5,25.2,51.6
+all,"ONEHOT0 rule fired, clean | faults with a wrong result",1,48,2.1,0.4,10.9
+all,bit rules fired | masked faults,0,1513,0.0,0.0,0.3
+all,"bit rules, clean fired | masked faults",0,1513,0.0,0.0,0.3
+all,field rules fired | masked faults,576,1513,38.1,35.7,40.5
+all,"field rules, clean fired | masked faults",572,1513,37.8,35.4,40.3
+all,assertion fired | masked faults,0,1513,0.0,0.0,0.3
+all,bit or field rules fired | masked faults,576,1513,38.1,35.7,40.5
+all,"bit or field rules, clean fired | masked faults",572,1513,37.8,35.4,40.3
+all,bit rules or assertion fired | masked faults,0,1513,0.0,0.0,0.3
+all,any of the three fired | masked faults,576,1513,38.1,35.7,40.5
+all,"any of the three, clean rules fired | masked faults",572,1513,37.8,35.4,40.3
+all,"field rules only (no bit rule, no assertion) fired | masked faults",576,1513,38.1,35.7,40.5
+all,COPY rule fired | masked faults,399,1513,26.4,24.2,28.6
+all,"COPY rule fired, clean | masked faults",395,1513,26.1,24.0,28.4
+all,EQUAL rule fired | masked faults,197,1513,13.0,11.4,14.8
+all,"EQUAL rule fired, clean | masked faults",190,1513,12.6,11.0,14.3
+all,ONEHOT rule fired | masked faults,9,1513,0.6,0.3,1.1
+all,"ONEHOT rule fired, clean | masked faults",9,1513,0.6,0.3,1.1
+all,ONEHOT0 rule fired | masked faults,0,1513,0.0,0.0,0.3
+all,"ONEHOT0 rule fired, clean | masked faults",0,1513,0.0,0.0,0.3
+all,"latency cycles min/median/p90/max, field rules | faults with any effect",1/1/1/23524,82,,,
+all,"latency cycles min/median/p90/max, field rules, clean | faults with any effect",1/1/1/1644,78,,,

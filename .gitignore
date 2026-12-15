@@ -1,0 +1,24 @@
+# Build artifacts
+benchmarks/uma_cosim_bench
+build/
+obj_dir/
+*.o
+*.a
+*.dSYM/
+
+# Raw simulation output (large; keep summarized CSVs under results/ tracked)
+*.vcd
+*.fst
+*.saif
+*.zst
+results/raw/
+
+# Python / macOS
+__pycache__/
+*.pyc
+.DS_Store
+
+# LaTeX intermediates
+paper/*.aux
+paper/*.log
+paper/*.out

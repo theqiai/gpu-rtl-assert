@@ -1,0 +1,67 @@
+diff --git a/hw/rtl/libs/VX_pipe_register.sv b/hw/rtl/libs/VX_pipe_register.sv
+index f30bb5df4..15d373968 100644
+--- a/hw/rtl/libs/VX_pipe_register.sv
++++ b/hw/rtl/libs/VX_pipe_register.sv
+@@ -36,6 +36,14 @@ module VX_pipe_register #(
+     
+         wire [DEPTH-1:0][DATAW-1:0] pipe_out;
+ 
++    `ifdef UMA_SEU
++        // uma-rtl-verify fault injection: the simulator sets bits of this mask
++        // for one clock cycle; at the next edge the first stage loads its
++        // normal next value with those bits inverted (a single-event upset).
++        reg [DATAW-1:0] uma_seu_mask /* verilator public_flat_rw */;
++        initial uma_seu_mask = '0;
++    `endif
++
+         if (RESETW == DATAW) begin : g_full_reset
+             reg [DEPTH-1:0][DATAW-1:0] pipe;
+             always_ff @(posedge clk) begin
+@@ -47,6 +55,11 @@ module VX_pipe_register #(
+                         pipe[i] <= pipe[i-1];
+                     end
+                 end
++            `ifdef UMA_SEU
++                if (~reset && (| uma_seu_mask)) begin
++                    pipe[0] <= (enable ? data_in : pipe[0]) ^ uma_seu_mask;
++                end
++            `endif
+             end
+             assign pipe_out = pipe;
+         end else if (RESETW != 0) begin : g_partial_reset
+@@ -68,6 +81,11 @@ module VX_pipe_register #(
+                         pipe_rst[i] <= pipe_rst[i-1];
+                     end
+                 end
++            `ifdef UMA_SEU
++                if (~reset && (| uma_seu_mask[DATAW-1 : FREEW])) begin
++                    pipe_rst[0] <= (enable ? data_in[DATAW-1 : FREEW] : pipe_rst[0]) ^ uma_seu_mask[DATAW-1 : FREEW];
++                end
++            `endif
+             end
+             always_ff @(posedge clk) begin
+                 if (enable) begin
+@@ -76,6 +94,11 @@ module VX_pipe_register #(
+                         pipe_free[i] <= pipe_free[i-1];
+                     end
+                 end
++            `ifdef UMA_SEU
++                if (| uma_seu_mask[FREEW-1 : 0]) begin
++                    pipe_free[0] <= (enable ? data_in[FREEW-1 : 0] : pipe_free[0]) ^ uma_seu_mask[FREEW-1 : 0];
++                end
++            `endif
+             end
+             for (genvar i = 0; i < DEPTH; ++i) begin : g_join
+                 assign pipe_out[i] = {pipe_rst[i], pipe_free[i]};
+@@ -91,6 +114,11 @@ module VX_pipe_register #(
+                         pipe[i] <= pipe[i-1];
+                     end
+                 end
++            `ifdef UMA_SEU
++                if (| uma_seu_mask) begin
++                    pipe[0] <= (enable ? data_in : pipe[0]) ^ uma_seu_mask;
++                end
++            `endif
+             end
+             assign pipe_out = pipe;
+         end

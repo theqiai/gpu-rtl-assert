@@ -1,0 +1,63 @@
+stratum,measure,count,of,pct,ci95_lo,ci95_hi
+narrow,register bits in stratum,20293,,,,
+wide,register bits in stratum,293840,,,,
+core,register bits in stratum,81568,,,,
+narrow,outcome masked,293,300,97.7,95.3,98.9
+narrow,outcome latent,5,300,1.7,0.7,3.8
+narrow,outcome wrong,0,300,0.0,0.0,1.3
+narrow,outcome hang,2,300,0.7,0.2,2.4
+narrow,outcome crash,0,300,0.0,0.0,1.3
+narrow,rules fired | all faults,0,300,0.0,0.0,1.3
+narrow,held-out clean rules fired | all faults,0,300,0.0,0.0,1.3
+narrow,assertion fired | all faults,0,300,0.0,0.0,1.3
+narrow,either fired | all faults,0,300,0.0,0.0,1.3
+narrow,rules fired | faults with any effect,0,7,0.0,0.0,35.4
+narrow,held-out clean rules fired | faults with any effect,0,7,0.0,0.0,35.4
+narrow,assertion fired | faults with any effect,0,7,0.0,0.0,35.4
+narrow,either fired | faults with any effect,0,7,0.0,0.0,35.4
+narrow,rules fired | faults that broke the program,0,2,0.0,0.0,65.8
+narrow,held-out clean rules fired | faults that broke the program,0,2,0.0,0.0,65.8
+narrow,assertion fired | faults that broke the program,0,2,0.0,0.0,65.8
+narrow,either fired | faults that broke the program,0,2,0.0,0.0,65.8
+narrow,"rules fired, assertion did not | faults with any effect",0,7,0.0,0.0,35.4
+narrow,"assertion fired, rules did not | faults with any effect",0,7,0.0,0.0,35.4
+narrow,rules fired on a masked fault,0,293,0.0,0.0,1.3
+wide,outcome masked,296,300,98.7,96.6,99.5
+wide,outcome latent,2,300,0.7,0.2,2.4
+wide,outcome wrong,2,300,0.7,0.2,2.4
+wide,outcome hang,0,300,0.0,0.0,1.3
+wide,outcome crash,0,300,0.0,0.0,1.3
+wide,rules fired | all faults,0,300,0.0,0.0,1.3
+wide,held-out clean rules fired | all faults,0,300,0.0,0.0,1.3
+wide,assertion fired | all faults,0,300,0.0,0.0,1.3
+wide,either fired | all faults,0,300,0.0,0.0,1.3
+wide,rules fired | faults with any effect,0,4,0.0,0.0,49.0
+wide,held-out clean rules fired | faults with any effect,0,4,0.0,0.0,49.0
+wide,assertion fired | faults with any effect,0,4,0.0,0.0,49.0
+wide,either fired | faults with any effect,0,4,0.0,0.0,49.0
+wide,rules fired | faults that broke the program,0,2,0.0,0.0,65.8
+wide,held-out clean rules fired | faults that broke the program,0,2,0.0,0.0,65.8
+wide,assertion fired | faults that broke the program,0,2,0.0,0.0,65.8
+wide,either fired | faults that broke the program,0,2,0.0,0.0,65.8
+wide,"rules fired, assertion did not | faults with any effect",0,4,0.0,0.0,49.0
+wide,"assertion fired, rules did not | faults with any effect",0,4,0.0,0.0,49.0
+wide,rules fired on a masked fault,0,296,0.0,0.0,1.3
+core,outcome masked,924,1000,92.4,90.6,93.9
+core,outcome latent,25,1000,2.5,1.7,3.7
+core,outcome wrong,46,1000,4.6,3.5,6.1
+core,outcome hang,5,1000,0.5,0.2,1.2
+core,outcome crash,0,1000,0.0,0.0,0.4
+core,rules fired | faults with any effect,28,76,36.8,26.9,48.1
+core,held-out clean rules fired | faults with any effect,24,76,31.6,22.2,42.7
+core,assertion fired | faults with any effect,9,76,11.8,6.4,21.0
+core,either fired | faults with any effect,32,76,42.1,31.6,53.3
+core,rules fired | faults that broke the program,22,51,43.1,30.5,56.7
+core,held-out clean rules fired | faults that broke the program,19,51,37.3,25.3,51.0
+core,assertion fired | faults that broke the program,8,51,15.7,8.2,28.0
+core,either fired | faults that broke the program,25,51,49.0,35.9,62.3
+core,rules fired | all faults,28,1000,2.8,1.9,4.0
+core,"rules fired, assertion did not | faults with any effect",23,76,30.3,21.1,41.3
+core,"assertion fired, rules did not | faults with any effect",4,76,5.3,2.1,12.8
+core,rules fired on a masked fault,0,924,0.0,0.0,0.4
+core,"latency cycles min/median/p90/max, all rules",1/3026/8736/16411,28,,,
+core,"latency cycles min/median/p90/max, held-out clean rules",1/29509/76806/92241,24,,,

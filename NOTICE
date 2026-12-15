@@ -1,0 +1,8 @@
+gpu-rtl-assert (UMA-VerifyPipe)
+Copyright 2026 Tianqi Shen
+
+Licensed under the Apache License, Version 2.0.
+
+The files in patches/ are modifications to Vortex
+(https://github.com/vortexgpgpu/vortex) and to its Ramulator dependency,
+which are distributed under their own licenses.

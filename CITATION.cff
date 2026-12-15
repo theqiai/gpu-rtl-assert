@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the technical report."
+title: "gpu-rtl-assert: checking rules on the GPU beside a live RTL simulation"
+type: software
+authors:
+  - family-names: Shen
+    given-names: Tianqi
+    affiliation: University of Southern California
+license: Apache-2.0
+repository-code: "https://github.com/theqiai/gpu-rtl-assert"
+date-released: 2026-12-15
+preferred-citation:
+  type: report
+  title: "Checking Rules on the GPU Beside a Live RTL Simulation: A Zero-Copy Pipeline on Unified Memory"
+  authors:
+    - family-names: Shen
+      given-names: Tianqi
+      affiliation: University of Southern California
+  institution:
+    name: University of Southern California
+  year: 2026
+  url: "https://github.com/theqiai/gpu-rtl-assert"

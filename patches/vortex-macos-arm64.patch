@@ -1,0 +1,610 @@
+diff --git a/config.mk.in b/config.mk.in
+index 1dc8f4efb..0ddf9123c 100644
+--- a/config.mk.in
++++ b/config.mk.in
+@@ -52,6 +52,34 @@ SW_COMMON_DIR ?= $(VORTEX_HOME)/sw/common
+ 
+ SIM_COMMON_DIR ?= $(VORTEX_HOME)/sim/common
+ 
++# Host flavour. On macOS the simulators, the runtime and the host side of the
++# tests build natively with Apple clang; only the RISC-V kernels need the Linux
++# toolchain. HOST_CXXFLAGS is appended by every host Makefile after its own
++# -Wall -Wextra -Werror and is empty elsewhere.
++UNAME_S := $(shell uname -s)
++ifeq ($(UNAME_S),Darwin)
++# Verilator comes from the package manager rather than from $(TOOLDIR).
++ifeq ($(wildcard $(VERILATOR_PATH)/bin/verilator),)
++VERILATOR_PATH := $(patsubst %/bin/verilator,%,$(shell command -v verilator))
++endif
++# <elf.h> for the image loader (macOS has none).
++HOST_CXXFLAGS += -I$(SIM_COMMON_DIR)/darwin
++# Diagnostics only clang raises. Most are inside Verilator's runtime headers,
++# which arrive through -I and so are not exempt as system headers; -Wformat is
++# uint64_t being `unsigned long long` here, against the %lx used throughout;
++# the literal-operator one is the fmt bundled with Ramulator's spdlog.
++HOST_CXXFLAGS += -Wno-unused-parameter -Wno-sign-compare -Wno-unused-variable
++HOST_CXXFLAGS += -Wno-inconsistent-missing-override -Wno-deprecated-literal-operator
++HOST_CXXFLAGS += -Wno-format -Wno-unused-private-field -Wno-unused-function
++HOST_CXXFLAGS += -Wno-implicit-const-int-float-conversion
++# And those the Verilated model itself trips. Verilator passes its own -Wno-*
++# set for generated code, but ahead of the user flags, so -Wall -Wextra
++# switches the warnings back on.
++HOST_CXXFLAGS += -Wno-bool-operation -Wno-parentheses-equality -Wno-constant-logical-operand
++HOST_CXXFLAGS += -Wno-tautological-compare -Wno-tautological-bitwise-compare
++HOST_CXXFLAGS += -Wno-unused-but-set-variable -Wno-unused-but-set-parameter -Wno-shadow
++endif
++
+ # V80 runtime install prefix; only consulted by the aved backend when it
+ # targets real hardware or the vendor simulator.
+ VRT_HOME ?= /usr/local
+diff --git a/configure b/configure
+index c5e1e2114..146cd36b7 100755
+--- a/configure
++++ b/configure
+@@ -19,7 +19,11 @@ CURRENT_DIR=$(pwd)
+ # Function to detect current OS
+ detect_osversion() {
+     local osversion="unsupported"
+-    if [ -f /etc/os-release ]; then
++    if [ "$(uname -s)" = "Darwin" ]; then
++        # macOS host: simulators build natively with Apple clang. There is no
++        # prebuilt toolchain bundle for it (see docs/macos.md).
++        osversion="macos/$(uname -m)"
++    elif [ -f /etc/os-release ]; then
+         . /etc/os-release  # Source the os-release file to get OS information
+         case "$ID" in
+             ubuntu)
+diff --git a/sim/rtlsim/Makefile b/sim/rtlsim/Makefile
+index f15c7da8a..a2a14f9b6 100644
+--- a/sim/rtlsim/Makefile
++++ b/sim/rtlsim/Makefile
+@@ -10,7 +10,12 @@ CXXFLAGS += -fPIC
+ # GCC 13 turns the generated per-word copy of a wide signal into a memcpy and
+ # inlines it with aligned 16-byte stores, faulting on a destination that is only
+ # 8-byte aligned in the root class (NUM_THREADS=16 + RTU crashes in reset).
++# Apple clang has no such flag (and no such transform to disable), and rejects
++# it under -Werror.
++ifneq ($(UNAME_S),Darwin)
+ CXXFLAGS += -fno-tree-loop-distribute-patterns
++endif
++CXXFLAGS += $(HOST_CXXFLAGS)
+ CXXFLAGS += -I$(ROOT_DIR)/sw -I$(ROOT_DIR)/hw -I$(SIM_COMMON_DIR) -I$(SW_COMMON_DIR)
+ CXXFLAGS += -I$(THIRD_PARTY_DIR)/softfloat/source/include
+ CXXFLAGS += -I$(THIRD_PARTY_DIR)/ramulator/ext/spdlog/include
+@@ -19,8 +24,20 @@ CXXFLAGS += -I$(THIRD_PARTY_DIR)/ramulator/src
+ CXXFLAGS += -DVX_CFG_XLEN=$(XLEN) -DVX_CFG_XLEN_$(XLEN)
+ CXXFLAGS += $(CONFIGS)
+ 
++ifeq ($(UNAME_S),Darwin)
++# Native archive built by third_party/Makefile outside the SoftFloat submodule.
++LDFLAGS += $(THIRD_PARTY_DIR)/softfloat_build/Darwin-$(shell uname -m)-clang/softfloat.a
++# Apple ld has no --push-state/--no-as-needed; -needed-l keeps the load command
++# for a library nothing references, which is what the GDDR6 model is: it only
++# registers itself with Ramulator's factory when loaded.
++LDFLAGS += -Wl,-rpath,$(THIRD_PARTY_DIR)/ramulator  -L$(THIRD_PARTY_DIR)/ramulator -lramulator -Wl,-rpath,$(THIRD_PARTY_DIR)/ramulator_ext -L$(THIRD_PARTY_DIR)/ramulator_ext -Wl,-needed-lramulator-vortex
++# Mach-O records where a library is to be found in the library itself.
++SHARED_LDFLAGS = -shared -Wl,-install_name,@rpath/lib$(PROJECT).so
++else
+ LDFLAGS += $(THIRD_PARTY_DIR)/softfloat/build/Linux-x86_64-GCC/softfloat.a
+ LDFLAGS += -Wl,-rpath,$(THIRD_PARTY_DIR)/ramulator  -L$(THIRD_PARTY_DIR)/ramulator -lramulator -Wl,-rpath,$(THIRD_PARTY_DIR)/ramulator_ext -L$(THIRD_PARTY_DIR)/ramulator_ext -Wl,--push-state,--no-as-needed -lramulator-vortex -Wl,--pop-state
++SHARED_LDFLAGS = -shared
++endif
+ 
+ # control RTL debug tracing states
+ DBG_TRACE_FLAGS += -DDBG_TRACE_PIPELINE
+@@ -193,6 +210,26 @@ ifdef SAIF
+ 	CXXFLAGS += -DSAIF_OUTPUT
+ endif
+ 
++# UMA-VerifyPipe capture hook: UMA_VERIFY=<uma-rtl-verify checkout> builds the
++# model with processor.cpp's per-cycle capture and links libuma_verify.a.
++# UMA_PREP is the extra step that needs: Verilate without compiling, then
++# generate the probe set from the root class that produced. The --build that
++# follows finds the model up to date and goes straight to compiling.
++ifdef UMA_VERIFY
++UMA_PROBE_WORDS ?= 1024
++CXXFLAGS += -DUMA_VERIFY -I$(UMA_VERIFY)/include
++LDFLAGS += $(UMA_VERIFY)/build/libuma_verify.a -framework Metal -framework Foundation
++# What a UMA build is made from besides the model: a change to any of these
++# regenerates the probes and relinks.
++UMA_DEPS := $(UMA_VERIFY)/scripts/gen_probes.py $(UMA_VERIFY)/include/uma_verify_pipe.h \
++            $(UMA_VERIFY)/include/uma_vortex_hook.h $(UMA_VERIFY)/build/libuma_verify.a
++define UMA_PREP
++	rm -f $@
++	MAKEFLAGS= $(VERILATOR_PATH)/bin/verilator $(VL_FLAGS) $(1) -CFLAGS '$(CXXFLAGS)' -LDFLAGS '$(2)' --MMD --Mdir $@.obj_dir -o $@
++	python3 $(UMA_VERIFY)/scripts/gen_probes.py --root $@.obj_dir/V$(TOP)___024root.h --words $(UMA_PROBE_WORDS) --out $@.obj_dir/uma_probes.h
++endef
++endif
++
+ PROJECT := rtlsim
+ 
+ .PHONY: all force clean clean-lib clean-exe
+@@ -201,16 +238,18 @@ all: $(DESTDIR)/$(PROJECT)
+ 
+ # verilator --build runs its own make (parallelized by -j in VL_FLAGS) that
+ # cannot reach this make's jobserver, so it gets a clean MAKEFLAGS.
+-$(DESTDIR)/$(PROJECT): $(SRCS) $(SRC_DIR)/main.cpp $(CONFIG_FILE) $(RTL_SRCS)
++$(DESTDIR)/$(PROJECT): $(SRCS) $(SRC_DIR)/main.cpp $(CONFIG_FILE) $(RTL_SRCS) $(UMA_DEPS)
++	$(call UMA_PREP,$(SRCS) $(SRC_DIR)/main.cpp,$(LDFLAGS))
+ 	MAKEFLAGS= $(VERILATOR_PATH)/bin/verilator --build $(VL_FLAGS) $(SRCS) $(SRC_DIR)/main.cpp -CFLAGS '$(CXXFLAGS)' -LDFLAGS '$(LDFLAGS)' --MMD --Mdir $@.obj_dir -o $@
+ 
+-$(DESTDIR)/lib$(PROJECT).so: $(SRCS) $(CONFIG_FILE) $(RTL_SRCS)
+-	MAKEFLAGS= $(VERILATOR_PATH)/bin/verilator --build $(VL_FLAGS) $(SRCS) -CFLAGS '$(CXXFLAGS)' -LDFLAGS '-shared $(LDFLAGS)' --MMD --Mdir $@.obj_dir -o $@
++$(DESTDIR)/lib$(PROJECT).so: $(SRCS) $(CONFIG_FILE) $(RTL_SRCS) $(UMA_DEPS)
++	$(call UMA_PREP,$(SRCS),$(SHARED_LDFLAGS) $(LDFLAGS))
++	MAKEFLAGS= $(VERILATOR_PATH)/bin/verilator --build $(VL_FLAGS) $(SRCS) -CFLAGS '$(CXXFLAGS)' -LDFLAGS '$(SHARED_LDFLAGS) $(LDFLAGS)' --MMD --Mdir $@.obj_dir -o $@
+ 
+ # updates the timestamp when flags changed.
+ $(CONFIG_FILE): force
+ 	@mkdir -p $(@D)
+-	@printf '%s\n' "$(VL_FLAGS)" "$(CXXFLAGS)" > $@.tmp
++	@printf '%s\n' "$(VL_FLAGS)" "$(CXXFLAGS)" "$(UMA_PROBE_WORDS)" > $@.tmp
+ 	@if ! cmp -s $@.tmp $@; then \
+ 	  mv $@.tmp $@; \
+ 	  rm -rf $(DESTDIR)/$(PROJECT).obj_dir $(DESTDIR)/lib$(PROJECT).so.obj_dir; \
+diff --git a/sim/rtlsim/processor.cpp b/sim/rtlsim/processor.cpp
+index b383d556f..b6940cfba 100644
+--- a/sim/rtlsim/processor.cpp
++++ b/sim/rtlsim/processor.cpp
+@@ -28,6 +28,14 @@
+ #error "VCD_OUTPUT and SAIF_OUTPUT cannot both be defined"
+ #endif
+ 
++// UMA-VerifyPipe capture (uma-rtl-verify): one row of probed design state per
++// clock cycle, checked off-thread. uma_probes.h is generated from this model's
++// own root class by the Makefile, between Verilation and compilation.
++#ifdef UMA_VERIFY
++#include "uma_probes.h"
++#include "uma_vortex_hook.h"
++#endif
++
+ 
+ #include <cstdlib>
+ #include <iostream>
+@@ -150,6 +158,10 @@ public:
+   ~Impl() {
+     this->cout_flush();
+ 
++  #ifdef UMA_VERIFY
++    uma_hook_.finish();
++  #endif
++
+   #ifdef VCD_OUTPUT
+     tfp_->close();
+     delete tfp_;
+@@ -300,6 +312,10 @@ private:
+ 
+     this->mem_bus_eval(1);
+ 
++  #ifdef UMA_VERIFY
++    uma_hook_.capture(device_->rootp);
++  #endif
++
+     dram_sim_.tick();
+ 
+     for (int b = 0; b < VX_CFG_PLATFORM_MEMORY_NUM_BANKS; ++b) {
+@@ -462,6 +478,9 @@ private:
+ 
+   VerilatedContext* context_;
+   Vrtlsim_shim* device_;
++#ifdef UMA_VERIFY
++  UmaHook uma_hook_;
++#endif
+ 
+   RAM* ram_;
+ 
+diff --git a/sw/common/softfloat_ext.h b/sw/common/softfloat_ext.h
+index ba7ebd58d..c30aab744 100644
+--- a/sw/common/softfloat_ext.h
++++ b/sw/common/softfloat_ext.h
+@@ -19,7 +19,12 @@
+ // this wrapper instead of being restated by each consumer's Makefile.
+ // Include this header before any softfloat header.
+ #ifndef THREAD_LOCAL
+-#ifdef __cplusplus
++#if defined(__cplusplus) && defined(__APPLE__)
++// Mach-O gives a C++ `thread_local` extern a wrapper function the defining TU
++// must emit, and the C library, which defines these, emits none. `__thread`
++// is the same storage without it.
++#define THREAD_LOCAL __thread
++#elif defined(__cplusplus)
+ #define THREAD_LOCAL thread_local
+ #else
+ #define THREAD_LOCAL _Thread_local
+diff --git a/sw/common/util.h b/sw/common/util.h
+index 05be94e42..c9cf84ffc 100644
+--- a/sw/common/util.h
++++ b/sw/common/util.h
+@@ -29,6 +29,10 @@ namespace vortex {
+ template <typename... Args>
+ void unused(Args &&...) {}
+ 
++// macOS <sys/cdefs.h> already defines this name, as an attribute.
++#ifdef __unused
++#undef __unused
++#endif
+ #define __unused(...) unused(__VA_ARGS__)
+ 
+ #define __assert(cond, msg)                           \
+diff --git a/sw/runtime/rtlsim/Makefile b/sw/runtime/rtlsim/Makefile
+index abec8189d..20e8097d4 100644
+--- a/sw/runtime/rtlsim/Makefile
++++ b/sw/runtime/rtlsim/Makefile
+@@ -14,11 +14,23 @@ CXXFLAGS += -fPIC
+ 
+ # Add external configuration
+ CXXFLAGS += $(CONFIGS)
+-
++CXXFLAGS += $(HOST_CXXFLAGS)
++
++ifeq ($(UNAME_S),Darwin)
++LDFLAGS += -shared -pthread -Wl,-install_name,@rpath/libvortex-rtlsim.so
++LDFLAGS += -Wl,-rpath,@loader_path
++# Apple ld's -l search does not consider a .so suffix, so name the file.
++LDFLAGS += $(DESTDIR)/librtlsim.so
++# The runtime symbols a backend uses live in libvortex.so, which has already
++# loaded by the time it dlopens this library. ELF leaves such references
++# undefined by default; Mach-O has to be told to.
++LDFLAGS += -Wl,-undefined,dynamic_lookup
++else
+ LDFLAGS += -shared -pthread
+ # Find librtlsim.so siblings at runtime in the same dir libvortex-rtlsim.so lives in.
+ LDFLAGS += -Wl,-rpath,'$$ORIGIN'
+ LDFLAGS += -L$(DESTDIR) -lrtlsim
++endif
+ 
+ SRCS := $(SRC_DIR)/vortex.cpp $(RT_COMMON_DIR)/utils.cpp \
+         $(SIM_COMMON_DIR)/cmd_processor.cpp
+diff --git a/sw/runtime/stub/Makefile b/sw/runtime/stub/Makefile
+index c407187f8..f2df4b476 100644
+--- a/sw/runtime/stub/Makefile
++++ b/sw/runtime/stub/Makefile
+@@ -13,13 +13,25 @@ CXXFLAGS += -std=c++17 -Wall -Wextra -Wfatal-errors -Werror
+ CXXFLAGS += -I$(INC_DIR) -I$(VORTEX_HOME)/sw/kernel/include -I$(ROOT_DIR)/sw -I$(ROOT_DIR)/hw -I$(SW_COMMON_DIR) -I$(RT_COMMON_DIR)
+ CXXFLAGS += -fPIC
+ CXXFLAGS += $(CONFIGS)
++CXXFLAGS += $(HOST_CXXFLAGS)
+ 
++ifeq ($(UNAME_S),Darwin)
++# Mach-O spelling of the same two things: the library's own name, and a search
++# path that is the directory it was loaded from. The dispatcher asks dyld for
++# @rpath/libvortex-<NAME>.so, which is what makes that path apply to a dlopen.
++LDFLAGS += -shared -pthread -Wl,-install_name,@rpath/libvortex.so
++LDFLAGS += -Wl,-rpath,@loader_path
++else
+ LDFLAGS += -shared -pthread -ldl -Wl,-soname,libvortex.so
+ # Look for libvortex-<NAME>.so siblings in the same directory libvortex.so
+ # itself lives in (so the dlopen at vx_device_open time finds them).
+ LDFLAGS += -Wl,-rpath,'$$ORIGIN'
++endif
+ 
+-ifeq ($(HOST_ARCH),x86_64)
++ifeq ($(UNAME_S),Darwin)
++    # Native build with the system compiler, whatever the machine is.
++    OUT_DIR := $(DESTDIR)
++else ifeq ($(HOST_ARCH),x86_64)
+     CXX := g++
+     OUT_DIR := $(DESTDIR)
+ else ifeq ($(HOST_ARCH),aarch64)
+diff --git a/sw/runtime/stub/vortex.cpp b/sw/runtime/stub/vortex.cpp
+index 6c8fb9393..332724c6c 100644
+--- a/sw/runtime/stub/vortex.cpp
++++ b/sw/runtime/stub/vortex.cpp
+@@ -56,7 +56,14 @@ vx_result_t dispatcher_get_callbacks(const callbacks_t** out) {
+ 
+     const char* drv = std::getenv("VORTEX_DRIVER");
+     if (drv == nullptr) drv = "simx";   // default backend
++#ifdef __APPLE__
++    // dyld consults the caller's rpath (the directory libvortex.so was loaded
++    // from) only for an @rpath-relative name; a bare leaf name is not searched
++    // there the way the ELF loader searches DT_RUNPATH.
++    std::string lib = std::string("@rpath/libvortex-") + drv + ".so";
++#else
+     std::string lib = std::string("libvortex-") + drv + ".so";
++#endif
+ 
+     void* h = dlopen(lib.c_str(), RTLD_LAZY);
+     if (h == nullptr) {
+diff --git a/tests/regression/common.mk b/tests/regression/common.mk
+index ed7a58877..b99d885b9 100644
+--- a/tests/regression/common.mk
++++ b/tests/regression/common.mk
+@@ -107,6 +107,7 @@ CXXFLAGS += -I$(VORTEX_HOME)/sw/runtime/include -I$(VORTEX_HOME)/sw/kernel/inclu
+ CXXFLAGS += $(CONFIGS)
+ # Project the resolved hardware config to -DVX_CFG_* flags (host side).
+ CXXFLAGS += $(XCONFIGS)
++CXXFLAGS += $(HOST_CXXFLAGS)
+ 
+ # HOST_ARCH selects the host compiler for the test binary
+ # (the .vxbin always builds with the RISC-V toolchain regardless).
+@@ -117,7 +118,11 @@ CXXFLAGS += $(XCONFIGS)
+ # gem5's setInterpDir() prepends a sysroot prefix to resolve the
+ # dynamic linker when DRIVER=gem5-aarch64.
+ HOST_ARCH ?= x86_64
+-ifeq ($(HOST_ARCH),x86_64)
++ifeq ($(UNAME_S),Darwin)
++    # Native build with the system compiler, whatever the machine is.
++    PROJECT_SUFFIX :=
++    RT_LIB_DIR := $(VORTEX_RT_LIB)
++else ifeq ($(HOST_ARCH),x86_64)
+     PROJECT_SUFFIX :=
+     RT_LIB_DIR := $(VORTEX_RT_LIB)
+ else ifeq ($(HOST_ARCH),aarch64)
+@@ -132,7 +137,15 @@ else
+     $(error HOST_ARCH must be one of: x86_64, aarch64, armhf (got $(HOST_ARCH)))
+ endif
+ 
++ifeq ($(UNAME_S),Darwin)
++# Apple ld's -l search does not consider a .so suffix, so name the file; the
++# rpath stands in for LD_LIBRARY_PATH when the test is launched directly.
++LDFLAGS += $(RT_LIB_DIR)/libvortex.so -Wl,-rpath,$(RT_LIB_DIR)
++LIB_PATH_VAR := DYLD_LIBRARY_PATH
++else
+ LDFLAGS += -L$(RT_LIB_DIR) -lvortex
++LIB_PATH_VAR := LD_LIBRARY_PATH
++endif
+ 
+ # Debugging
+ ifdef DEBUG
+@@ -230,11 +243,11 @@ runtime-%:
+ 
+ run-simx: $(PROJECT) kernel.vxbin
+ 	$(RUNTIME_ARGS) $(MAKE) -C $(VORTEX_RT_SRC)/simx DESTDIR=$(VORTEX_RT_LIB)
+-	LD_LIBRARY_PATH=$(VORTEX_RT_LIB):$(LD_LIBRARY_PATH) VORTEX_DRIVER=simx ./$(PROJECT) $(OPTS)
++	$(LIB_PATH_VAR)=$(VORTEX_RT_LIB):$($(LIB_PATH_VAR)) VORTEX_DRIVER=simx ./$(PROJECT) $(OPTS)
+ 
+ run-rtlsim: $(PROJECT) kernel.vxbin
+ 	$(RUNTIME_ARGS) $(MAKE) -C $(VORTEX_RT_SRC)/rtlsim DESTDIR=$(VORTEX_RT_LIB)
+-	LD_LIBRARY_PATH=$(VORTEX_RT_LIB):$(LD_LIBRARY_PATH) VORTEX_DRIVER=rtlsim ./$(PROJECT) $(OPTS)
++	$(LIB_PATH_VAR)=$(VORTEX_RT_LIB):$($(LIB_PATH_VAR)) VORTEX_DRIVER=rtlsim ./$(PROJECT) $(OPTS)
+ 
+ run-firesim: $(PROJECT) kernel.vxbin
+ 	$(RUNTIME_ARGS) $(MAKE) -C $(VORTEX_RT_SRC)/firesim DESTDIR=$(VORTEX_RT_LIB)
+diff --git a/third_party/Makefile b/third_party/Makefile
+index a32ff0ff3..6ad1eb5de 100644
+--- a/third_party/Makefile
++++ b/third_party/Makefile
+@@ -2,35 +2,72 @@ all: cvfpu softfloat ramulator cocogfx
+ 
+ cvfpu:
+ 
++# Host flavour. On macOS the shared-library suffix is .dylib (Apple ld's -l
++# search does not consider .so) and SoftFloat is built outside its submodule:
++# the only 64-bit little-endian GCC-style target it ships is named for Linux,
++# so its Makefile and platform.h are reused from a host-named directory rather
++# than leaving arm64 Mach-O objects in softfloat/build/Linux-x86_64-GCC.
++UNAME_S := $(shell uname -s)
++ifeq ($(UNAME_S),Darwin)
++DSO := dylib
++# Homebrew ships CMake 4, which rejects the pre-3.5 policy floor declared by
++# the yaml-cpp release Ramulator pins.
++RAMULATOR_CMAKE_FLAGS := -DCMAKE_POLICY_VERSION_MINIMUM=3.5
++# The fmt bundled with the pinned spdlog fails its own consteval format-string
++# check under current Apple clang in C++20 mode; fall back to runtime checks.
++RAMULATOR_CMAKE_FLAGS += -DCMAKE_CXX_FLAGS=-DFMT_CONSTEVAL=
++RAMULATOR_EXT_CXXFLAGS_HOST := -DFMT_CONSTEVAL=
++SOFTFLOAT_TARGET := softfloat_build/Darwin-$(shell uname -m)-clang
++else
++DSO := so
++SOFTFLOAT_TARGET := softfloat/build/Linux-x86_64-GCC
++endif
++SOFTFLOAT_REF := softfloat/build/Linux-x86_64-GCC
++SOFTFLOAT_ENV := SPECIALIZE_TYPE=RISCV SOFTFLOAT_OPTS="-fPIC -DSOFTFLOAT_ROUND_ODD -DINLINE_LEVEL=5 -DSOFTFLOAT_FAST_DIV32TO16 -DSOFTFLOAT_FAST_DIV64TO32 -DTHREAD_LOCAL=_Thread_local"
++
+ softfloat:
+-	SPECIALIZE_TYPE=RISCV SOFTFLOAT_OPTS="-fPIC -DSOFTFLOAT_ROUND_ODD -DINLINE_LEVEL=5 -DSOFTFLOAT_FAST_DIV32TO16 -DSOFTFLOAT_FAST_DIV64TO32 -DTHREAD_LOCAL=_Thread_local" $(MAKE) -C softfloat/build/Linux-x86_64-GCC
++ifeq ($(UNAME_S),Darwin)
++	mkdir -p $(SOFTFLOAT_TARGET)
++	cp -p $(SOFTFLOAT_REF)/platform.h $(SOFTFLOAT_TARGET)/
++	$(SOFTFLOAT_ENV) $(MAKE) -C $(SOFTFLOAT_TARGET) -f $(CURDIR)/$(SOFTFLOAT_REF)/Makefile SOURCE_DIR=$(CURDIR)/softfloat/source
++else
++	$(SOFTFLOAT_ENV) $(MAKE) -C $(SOFTFLOAT_TARGET)
++endif
+ 
+-ramulator/libramulator.so:
+-	cd ramulator && mkdir -p build && cd build && cmake .. && make -j4
++ramulator/libramulator.$(DSO):
++	cd ramulator && mkdir -p build && cd build && cmake $(RAMULATOR_CMAKE_FLAGS) .. && make -j4
+ 
+ # The GDDR6 device model Ramulator ships but does not build. It registers with
+ # Ramulator's factory when the library loads, built as Ramulator builds itself.
+ RAMULATOR_EXT_DIR := ramulator_ext
+ RAMULATOR_EXT_INCS := -isystem ramulator/src -isystem ramulator/ext/spdlog/include -isystem ramulator/ext/yaml-cpp/include
+-RAMULATOR_EXT_CXXFLAGS := -std=c++20 -O3 -DNDEBUG -fPIC $(RAMULATOR_EXT_INCS)
++RAMULATOR_EXT_CXXFLAGS := -std=c++20 -O3 -DNDEBUG -fPIC $(RAMULATOR_EXT_CXXFLAGS_HOST) $(RAMULATOR_EXT_INCS)
+ 
+ $(RAMULATOR_EXT_DIR)/gddr6.o: ramulator/src/dram/impl/GDDR6.cpp
+ 	mkdir -p $(RAMULATOR_EXT_DIR)
+ 	$(CXX) $(RAMULATOR_EXT_CXXFLAGS) -c $< -o $@
+ 
+-$(RAMULATOR_EXT_DIR)/libramulator-vortex.so: $(RAMULATOR_EXT_DIR)/gddr6.o ramulator/libramulator.so
++$(RAMULATOR_EXT_DIR)/libramulator-vortex.$(DSO): $(RAMULATOR_EXT_DIR)/gddr6.o ramulator/libramulator.$(DSO)
++ifeq ($(UNAME_S),Darwin)
++	$(CXX) -shared $(filter %.o,$^) -Lramulator -lramulator -Wl,-install_name,@rpath/libramulator-vortex.dylib -o $@
++else
+ 	$(CXX) -shared $(filter %.o,$^) -Lramulator -lramulator -o $@
++endif
+ 
+-ramulator: ramulator/libramulator.so $(RAMULATOR_EXT_DIR)/libramulator-vortex.so
++ramulator: ramulator/libramulator.$(DSO) $(RAMULATOR_EXT_DIR)/libramulator-vortex.$(DSO)
+ 
+ cocogfx/libcocogfx.a:
+ 	$(MAKE) -C cocogfx
+ cocogfx: cocogfx/libcocogfx.a
+ 
+ clean:
+-	$(MAKE) -C softfloat/build/Linux-x86_64-GCC clean
+-	rm -rf ramulator/build ramulator/libramulator.so
+-	rm -f $(RAMULATOR_EXT_DIR)/*.o $(RAMULATOR_EXT_DIR)/*.so
++ifeq ($(UNAME_S),Darwin)
++	rm -rf softfloat_build
++else
++	$(MAKE) -C $(SOFTFLOAT_TARGET) clean
++endif
++	rm -rf ramulator/build ramulator/libramulator.$(DSO)
++	rm -f $(RAMULATOR_EXT_DIR)/*.o $(RAMULATOR_EXT_DIR)/*.$(DSO)
+ 	$(MAKE) -C cocogfx clean
+ 
+ .PHONY: all cvfpu softfloat ramulator cocogfx
+\ No newline at end of file
+diff --git a/sim/common/darwin/elf.h b/sim/common/darwin/elf.h
+new file mode 100644
+index 000000000..9f488bfe6
+--- /dev/null
++++ b/sim/common/darwin/elf.h
+@@ -0,0 +1,155 @@
++// Copyright © 2019-2023
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++// http://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++// macOS has no <elf.h>: its object format is Mach-O. The simulators still load
++// RISC-V ELF images, so this supplies the subset of the System V ELF layout
++// that sim/common/elf_loader.cpp reads. It is on the include path for Darwin
++// hosts only; Linux keeps using the system header.
++
++#pragma once
++
++#include <cstdint>
++
++#define EI_NIDENT   16
++#define EI_CLASS    4
++
++#define ELFMAG      "\177ELF"
++#define SELFMAG     4
++
++#define ELFCLASS32  1
++#define ELFCLASS64  2
++
++#define EM_RISCV    243
++
++#define PT_LOAD     1
++
++#define SHT_SYMTAB  2
++#define SHT_STRTAB  3
++
++typedef uint16_t Elf32_Half;
++typedef uint32_t Elf32_Word;
++typedef uint32_t Elf32_Addr;
++typedef uint32_t Elf32_Off;
++
++typedef uint16_t Elf64_Half;
++typedef uint32_t Elf64_Word;
++typedef uint64_t Elf64_Xword;
++typedef uint64_t Elf64_Addr;
++typedef uint64_t Elf64_Off;
++
++struct Elf32_Ehdr {
++  unsigned char e_ident[EI_NIDENT];
++  Elf32_Half e_type;
++  Elf32_Half e_machine;
++  Elf32_Word e_version;
++  Elf32_Addr e_entry;
++  Elf32_Off  e_phoff;
++  Elf32_Off  e_shoff;
++  Elf32_Word e_flags;
++  Elf32_Half e_ehsize;
++  Elf32_Half e_phentsize;
++  Elf32_Half e_phnum;
++  Elf32_Half e_shentsize;
++  Elf32_Half e_shnum;
++  Elf32_Half e_shstrndx;
++};
++
++struct Elf64_Ehdr {
++  unsigned char e_ident[EI_NIDENT];
++  Elf64_Half e_type;
++  Elf64_Half e_machine;
++  Elf64_Word e_version;
++  Elf64_Addr e_entry;
++  Elf64_Off  e_phoff;
++  Elf64_Off  e_shoff;
++  Elf64_Word e_flags;
++  Elf64_Half e_ehsize;
++  Elf64_Half e_phentsize;
++  Elf64_Half e_phnum;
++  Elf64_Half e_shentsize;
++  Elf64_Half e_shnum;
++  Elf64_Half e_shstrndx;
++};
++
++struct Elf32_Phdr {
++  Elf32_Word p_type;
++  Elf32_Off  p_offset;
++  Elf32_Addr p_vaddr;
++  Elf32_Addr p_paddr;
++  Elf32_Word p_filesz;
++  Elf32_Word p_memsz;
++  Elf32_Word p_flags;
++  Elf32_Word p_align;
++};
++
++// The 64-bit program header moves p_flags up to keep the 8-byte fields aligned.
++struct Elf64_Phdr {
++  Elf64_Word  p_type;
++  Elf64_Word  p_flags;
++  Elf64_Off   p_offset;
++  Elf64_Addr  p_vaddr;
++  Elf64_Addr  p_paddr;
++  Elf64_Xword p_filesz;
++  Elf64_Xword p_memsz;
++  Elf64_Xword p_align;
++};
++
++struct Elf32_Shdr {
++  Elf32_Word sh_name;
++  Elf32_Word sh_type;
++  Elf32_Word sh_flags;
++  Elf32_Addr sh_addr;
++  Elf32_Off  sh_offset;
++  Elf32_Word sh_size;
++  Elf32_Word sh_link;
++  Elf32_Word sh_info;
++  Elf32_Word sh_addralign;
++  Elf32_Word sh_entsize;
++};
++
++struct Elf64_Shdr {
++  Elf64_Word  sh_name;
++  Elf64_Word  sh_type;
++  Elf64_Xword sh_flags;
++  Elf64_Addr  sh_addr;
++  Elf64_Off   sh_offset;
++  Elf64_Xword sh_size;
++  Elf64_Word  sh_link;
++  Elf64_Word  sh_info;
++  Elf64_Xword sh_addralign;
++  Elf64_Xword sh_entsize;
++};
++
++struct Elf32_Sym {
++  Elf32_Word    st_name;
++  Elf32_Addr    st_value;
++  Elf32_Word    st_size;
++  unsigned char st_info;
++  unsigned char st_other;
++  Elf32_Half    st_shndx;
++};
++
++// The 64-bit symbol reorders the fields for the same alignment reason.
++struct Elf64_Sym {
++  Elf64_Word    st_name;
++  unsigned char st_info;
++  unsigned char st_other;
++  Elf64_Half    st_shndx;
++  Elf64_Addr    st_value;
++  Elf64_Xword   st_size;
++};
++
++static_assert(sizeof(Elf32_Ehdr) == 52 && sizeof(Elf64_Ehdr) == 64, "ELF header layout");
++static_assert(sizeof(Elf32_Phdr) == 32 && sizeof(Elf64_Phdr) == 56, "ELF program header layout");
++static_assert(sizeof(Elf32_Shdr) == 40 && sizeof(Elf64_Shdr) == 64, "ELF section header layout");
++static_assert(sizeof(Elf32_Sym)  == 16 && sizeof(Elf64_Sym)  == 24, "ELF symbol layout");

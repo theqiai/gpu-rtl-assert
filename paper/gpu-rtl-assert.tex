@@ -1,0 +1,412 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\Tone}{\textsc{gpu}}
+\newcommand{\Czero}{\textsc{bare}}
+
+\title{\textbf{Checking Rules on the GPU\\Beside a Live RTL Simulation:\\
+A Zero-Copy Pipeline on Unified Memory}\\[4pt]
+\large Technical Report}
+\author{Tianqi Shen\\University of Southern California}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Tracing, coverage and assertions are what make RTL simulation useful, and they
+are also what make it slow. This report describes \emph{UMA-VerifyPipe}, a small
+library that moves that work off the simulator thread. A Verilator model copies
+one row of design state per clock cycle into a ring buffer that the CPU and the
+integrated GPU of an Apple~M4 both address; Metal compute kernels count toggles
+and check rules on full chunks while the simulator keeps running. On a 16-core
+Vortex GPGPU model the pipeline costs 3.2\% of wall time (95\% CI 2.3 to 4.0\%)
+with 4{,}096 rules, and that cost does not move between 0 and 32{,}768 rules,
+where a per-cycle CPU loop evaluating the same rules is 2.2 times slower. A
+flight recorder built on the ring keeps a 24~MB window around a failure where a
+full VCD of the same run is 280 to 295~GB. As a use case, half a million
+candidate rules are mined from the design's behaviour and scored against 1{,}600
+injected single-bit upsets. The report states plainly what is not new, what was
+not measured, and where a hypothesis failed: avoiding the copy to the GPU, the
+feature the design is named for, is worth about 1\% at the row sizes that keep
+overhead low. Code, data and scripts are open source.
+\end{abstract}
+
+\section{Introduction}
+
+A Verilator model of a mid-sized SoC runs at tens of kilohertz on one core.
+Turning on waveform tracing or switching-activity collection cuts that by a
+factor of four or more, and every assertion compiled into the model adds work
+to every simulated cycle. The usual answer is to trace less. This report asks a
+different question: on a machine where the CPU and GPU share physical memory,
+how much of the checking can be done on the GPU, concurrently, without the
+simulator waiting for it?
+
+The idea of monitoring a CPU program from a GPU is not new. Berkovich et
+al.~\cite{berkovich13} did it for C programs in 2013, Mangrove~\cite{mangrove}
+mines invariants from stored hardware traces on a GPU, and Tong et
+al.~\cite{tong16} assess assertions against mutated designs on a GPU. What this
+report adds is an open implementation for a live RTL simulation, and
+measurements of what it costs and where it stops paying off. It is an
+engineering report, not a claim of a new method. Its contributions are:
+
+\begin{itemize}\setlength\itemsep{1pt}
+\item A capture path that needs no RTL change: a generator reads the Verilated
+  model and emits a function that packs a chosen subset of its state into one
+  row per cycle (Section~\ref{sec:design}).
+\item A two-pass GPU rule kernel that evaluates each rule 32 cycles at a time,
+  with rule shapes over single bits and over fields of up to 4{,}096 bits, and
+  small state-machine monitors for protocol properties.
+\item A blocked, replicated measurement of overhead, rule-count scaling and the
+  value of zero-copy on three sizes of the Vortex GPGPU~\cite{vortex}
+  (Section~\ref{sec:eval}), including two results that went against the
+  hypotheses the experiment was designed around.
+\item A case study that uses the pipeline to screen mined rules and score them
+  by fault injection (Section~\ref{sec:mining}).
+\end{itemize}
+
+\section{Design}\label{sec:design}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  font=\small, node distance=7mm and 9mm,
+  box/.style={draw, rounded corners=2pt, align=center, inner sep=5pt, minimum height=9mm},
+  arr/.style={-{Stealth[length=2mm]}, semithick}]
+\node[box] (sim) {Verilated model\\\footnotesize one CPU thread};
+\node[box, right=of sim] (pack) {\code{uma\_probe\_pack()}\\\footnotesize generated, per cycle};
+\node[box, right=of pack, minimum width=34mm] (ring) {shared ring\\\footnotesize 3 chunks $\times$ 16{,}384 rows};
+\node[box, below=of ring, minimum width=34mm] (gpu) {Metal kernels\\\footnotesize toggles $\cdot$ rules $\cdot$ monitors $\cdot$ heat};
+\node[box, left=of gpu] (res) {counters, first-fail cycles};
+\node[box, left=of res] (win) {failure window\\\footnotesize zstd, background threads};
+\draw[arr] (sim) -- (pack);
+\draw[arr] (pack) -- (ring);
+\draw[arr] (ring) -- node[left]{\footnotesize full chunk, asynchronous} (gpu);
+\draw[arr] (gpu) -- (res);
+\draw[arr] (res) -- (win);
+\node[draw, dashed, rounded corners=3pt, inner sep=5pt, fit=(ring)(gpu),
+      label={[font=\footnotesize]above:one physical buffer, CPU- and GPU-visible}] {};
+\end{tikzpicture}
+\caption{The pipeline. The simulator blocks only if the chunk it needs next is
+still being read by the GPU; in every timed run that wait was under 0.1~ms.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Capture.} After Verilation, \code{scripts/gen\_probes.py} parses the
+generated root class and emits \code{uma\_probe\_pack()}. Members that are
+adjacent in the model are copied with one \code{memcpy} and keep their native
+size, and a \code{static\_assert} checks that each copied span is contiguous. No
+signal is forced public and no RTL is changed, so the instrumented and the bare
+simulator run the same model. The row is 1, 4 or 16~KB for the three design
+sizes used here; a wide variant of 244~KB adds every pipeline register.
+
+\paragraph{Ring.} Rows go into three chunks of 16{,}384 rows, held in Metal buffers
+with shared storage, so the GPU reads the pages the CPU wrote.
+Each chunk is preceded by a 16-row header copied from the tail of the previous
+one, which lets a rule with a window of up to 15 cycles be evaluated without
+reaching across buffers. A full chunk is committed asynchronously
+(Figure~\ref{fig:arch}).
+
+\paragraph{Rule kernel.} Rules are evaluated in two passes. The first turns
+every distinct \emph{term} that any rule refers to into a bitstream, one bit per
+cycle, sweeping the ring in memory order. The second evaluates each rule on two
+bitstreams, 32 cycles per word. Sharing terms is what keeps the cost of a rule
+low: 32{,}768 rules over a 16~KB row take about 18~ms of GPU time per chunk.
+The single-bit shapes are bounded response, stability and mutual exclusion with
+a window of 1 to 15 cycles. Four shapes over a \emph{field} of 1 to 4{,}096 bits
+were added later: \code{ONEHOT}, \code{ONEHOT0}, \code{EQUAL} (a field equals a
+second field as it was $D$ cycles earlier) and \code{COPY} (whenever the field
+changes, it changes to the value the second field held $D$ cycles earlier).
+Fields longer than 32 bits are compared through the XOR of their 32-bit pieces,
+a 32-column parity that always exposes a single-bit difference. Each field shape
+is one more term kind, and the second pass is unchanged.
+
+\paragraph{Monitors and heat.} Properties that need state, such as ``every
+request tag is answered once'', are small state machines run by one GPU thread
+each, which walks a chunk in order and carries its state into the next. A
+further kernel accumulates per-epoch activity and stall counts per design unit.
+
+\paragraph{Checking the checker.} The library contains a streaming CPU
+evaluator that shares no code with the kernels, and the unit tests compare
+both, in zero-copy and copy mode, against a third brute-force oracle on shapes
+chosen around chunk boundaries (103 cases). On real Vortex traffic the GPU and
+the CPU evaluator agree on every per-bit toggle count and on every rule's hits,
+failures and first failing cycle.
+
+\section{Evaluation}\label{sec:eval}
+
+\paragraph{Setup.} All runs are on one Apple M4 Mac mini (4 performance and 6
+efficiency cores, 10-core GPU, 24~GB) with Verilator~5.054~\cite{verilator} and
+a single-threaded model. The design is Vortex~\cite{vortex} at three sizes:
+S1 (1 core), S2 (4 cores with L2) and S3 (16 cores in 4 clusters with L2 and
+L3). The arms are: \Czero, the unmodified simulator; \emph{hook off}, the
+instrumented binary with capture disabled; \Tone, zero-copy capture with rules
+on the GPU; \emph{copy}, the same with each chunk first copied into a private
+GPU buffer; \emph{SAIF}, Verilator's switching-activity trace; and
+\emph{VCD+CPU}, a VCD trace with the CPU evaluator checking the same rules.
+Experiment~1 is a randomised complete block design: three workloads
+(\code{sgemm}, \code{sort}, \code{vecadd}), five blocks, one fresh process per
+run, 360 timed runs. Intervals are 95\% confidence intervals on the ratio of
+wall times, paired within a block.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Size & Hook off & \Tone{} (4{,}096 rules) & Copy vs.\ \Tone & SAIF & VCD+CPU \\
+\midrule
+S1 & $+5.8\%$ & $+11.7\%$ [10.9, 12.5] & $+0.5\%$ [$-1.0$, 2.0] & $13.5\times$ & $12.4\times$ \\
+S2 & $+1.0\%$ & $+4.2\%$ [2.1, 6.4]    & $+1.0\%$ [$-0.0$, 2.0] & $7.0\times$  & $4.0\times$ \\
+S3 & $+1.0\%$ & $+3.2\%$ [2.3, 4.0]    & $+1.0\%$ [0.1, 1.8]    & $5.7\times$  & $3.7\times$ \\
+\bottomrule
+\end{tabular}
+\caption{Wall time against the bare simulator, three workloads pooled, 15 pairs
+per cell. S3 simulates at about 16~kHz bare.}
+\label{tab:overhead}
+\end{table}
+
+\paragraph{Overhead.} Table~\ref{tab:overhead} gives the cost of each arm. On
+the 16-core model the pipeline costs 3.2\%, and 2.2\% against the hook-off
+control. On the 1-core model it costs 11.7\%, about half of which is present
+with capture switched off; the mechanism behind that half was not found
+(Section~\ref{sec:limits}). The trace-based arms are 3.7 to 13.5 times slower,
+but they are not equal work: SAIF and VCD record every net, the pipeline a
+chosen row.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.72\linewidth, height=5.2cm,
+  xmode=log, log basis x=2,
+  xtick={64,512,4096,16384,32768},
+  xticklabels={64,512,4K,16K,32K},
+  xlabel={live rules}, ylabel={simulation speed (kHz)},
+  ymin=0, ymax=18, ytick={0,4,8,12,16},
+  axis lines=left, axis line style={gray}, tick style={gray},
+  ymajorgrids, grid style={gray!20},
+  clip=false]
+\addplot[blue!60!black, thick, mark=*, mark size=1.6pt]
+  coordinates {(64,15.63) (512,15.74) (4096,15.71) (16384,15.67) (32768,15.65)};
+\addplot[orange!80!black, thick, mark=square*, mark size=1.6pt]
+  coordinates {(64,15.09) (512,14.89) (4096,13.36) (16384,9.81) (32768,7.04)};
+\node[anchor=west, font=\footnotesize] at (axis cs:36000,15.65) {rules on GPU};
+\node[anchor=west, font=\footnotesize] at (axis cs:36000,7.04) {rules on CPU, per cycle};
+\end{axis}
+\end{tikzpicture}
+\caption{Simulation speed against rule count on S3 with \code{sgemm} (127{,}058
+cycles, median of 5 runs). With no rules the two arms run at 15.67 and
+15.21~kHz.}
+\label{fig:sweep}
+\end{figure}
+
+\paragraph{Rule count.} Figure~\ref{fig:sweep} is the result the design exists
+for. With the rules on the GPU, median wall time moves by at most 0.2\% between
+0 and 32{,}768 rules. The CPU loop, which evaluates the rules in the simulator
+thread each cycle with no trace file involved, costs about 2.3~ns per rule per
+cycle and is 2.2 times slower at 32{,}768 rules. The experiment was designed
+expecting a tenfold drop; on this model a cycle already takes about 63~\textmu s,
+so a tenfold drop would need roughly 250{,}000 rules.
+
+\paragraph{Zero-copy.} The hypothesis that copying each chunk to the GPU would
+be clearly slower, with the simulator stalling, is \emph{not supported}. The
+copy arm is about 1\% slower and its interval excludes zero only at S3; neither
+arm ever waits for the GPU. The staging copy costs 15 to 55~ms per run. The
+measurable difference is memory, 16 to 256~MB. Zero-copy matters in proportion
+to the bytes moved, and the row had been narrowed fourfold to keep overhead
+under 5\%. At 64~KB per cycle an early, unreplicated run showed the copy arm
+about 10\% slower.
+
+\paragraph{Flight recorder.} Four faults were written into S3, each armed after
+two million cycles, and one monitor was written for each. All four were found
+at the injected location in all 20 runs, and a fault-free control of 4.39
+million cycles raised nothing. On a trigger the recorder copies 40{,}961 rows
+around the failing cycle out of the ring and compresses them on background
+threads: 24 to 26~MB on disk about 0.45~s after the trigger, against 280 to
+295~GB of VCD for the same run, which also takes 4.4 times longer to reach the
+fault. This shows the mechanism works on four hand-made cases; the faults and
+the workload were tuned until each fault fired, so it is not a recall estimate.
+
+\paragraph{Activity map.} A per-epoch matrix of toggles and stall ratios for 21
+design units costs nothing measurable on top of capture ($-0.11\%$, CI $-0.35$
+to $+0.13\%$), and the whole arm is 1.0\% over bare. GPU toggle counts agree
+with SAIF, up to a start-up offset, on every one of the 11{,}052 captured bits
+that SAIF also reports.
+
+\section{Use case: mined rules under fault injection}\label{sec:mining}
+
+Because rules are nearly free, many can be tried. This section uses the
+pipeline to mine likely invariants in the manner of
+Daikon~\cite{daikon}, GoldMine~\cite{goldmine} and HARM~\cite{harm}, and
+scores them by fault injection as Taatizadeh and Nicolici~\cite{taatizadeh16}
+do for bit-flip detection. The method is theirs; the point here is that the
+screening fits in minutes on a desktop.
+
+\paragraph{Mining.} For every captured bit of S3, eight random partner bits
+from the same module instance give 548{,}132 candidate two-bit rules. Checking
+all of them on two programs takes 34 simulator runs and under three minutes.
+Rules that never fail and are exercised at least 50 times are kept, then
+dropped if they fail on two further programs: 13{,}819 remain. On seven
+programs used in neither step, 22.1\% of them fail. With more training
+programs this falls slowly: mining on 19 of 25 programs leaves 4.5\% that fail
+on at least one of the other six. They are likely invariants of the programs
+seen, not properties of the design.
+
+\paragraph{Field rules.} Candidate \code{COPY} and \code{EQUAL} rules cannot be
+enumerated over 1.56 million bits, so they are proposed from a 24{,}000-cycle
+trace of one socket (for each bit, the set of bits that held its new value 0 to
+2 cycles earlier at every change), replicated by name to the other sockets,
+and screened on the GPU as before. This yields 34{,}063 field rules, of which
+16.0\% fail on a held-out program.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+Detector & Any effect (76) & Program broken (51) \\
+\midrule
+Two-bit rules                 & 28 (36.8\%) & 22 (43.1\%) \\
+Vortex's own RTL assertions   & 9 (11.8\%)  & 8 (15.7\%) \\
+Field rules                   & 73 (96.1\%) & 49 (96.1\%) \\
+Field rules, held-out clean   & 69 (90.8\%) & 46 (90.2\%) \\
+\bottomrule
+\end{tabular}
+\caption{Faults detected among the 1{,}000 upsets injected into core pipeline
+registers. 924 of the 1{,}000 had no effect on the run.}
+\label{tab:faults}
+\end{table}
+
+\paragraph{Fault campaign.} The fault is one inverted bit of one pipeline
+register at one clock edge, during \code{sgemm}; 1{,}600 faults were drawn with
+a fixed seed. Between 92 and 98\% have no effect. Table~\ref{tab:faults} gives
+detection on the stratum with enough effective faults to measure. The field
+rules catch 49 of the 51 program-breaking faults, one cycle after the flip at
+the median, where the two-bit rules catch 22 with a median delay of about
+3{,}000 cycles.
+
+Three cautions belong next to that number. First, it is close to circular: a
+flip in a pipeline register is exactly what ``this register changes only to
+what its source held'' forbids, and a parity bit per register would do as well.
+A fault in combinational logic or a memory would be a different test. Second,
+``held-out clean'' rules were selected using the held-out programs, so there is
+no untouched test set, and the faults are injected into a program the rules
+were mined on. Third, field rules also fire on 576 of the 1{,}513 faults that
+did not affect the program, so a firing rule does not mean a wrong result.
+
+\section{Related work}
+
+\emph{Assertion and invariant mining.} Daikon~\cite{daikon} introduced likely
+invariants from traces; GoldMine~\cite{goldmine} and HARM~\cite{harm} mine
+hardware assertions. Mangrove~\cite{mangrove} does the mining itself on a GPU
+from stored traces with user-defined templates, and is the closest prior work
+to the screening step here.
+\emph{Invariants as error detectors.} Sahoo et al.~\cite{sahoo08} detect
+hardware errors with likely program invariants; Taatizadeh and
+Nicolici~\cite{taatizadeh16} select assertions by their ability to detect bit
+flips.
+\emph{GPU monitoring.} Berkovich et al.~\cite{berkovich13} run temporal-logic
+monitors on a GPU beside a running C program, and Tong et al.~\cite{tong16} use
+a GPU to assess assertions over many mutated designs.
+\emph{GPU RTL simulation.} RTLflow~\cite{rtlflow} and GEM~\cite{gem} move the
+simulation itself to the GPU. This work is complementary: the simulator stays
+on the CPU, reactive and unmodified, and only the checking moves.
+
+\section{Limitations}\label{sec:limits}
+
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{No comparison with compiled assertions.} The CPU baseline is this
+  library's own per-cycle evaluator. The same rules were not written as
+  SystemVerilog assertions and compiled into the model by Verilator, which is
+  the comparison a user would care about most.
+\item \textbf{One design, one machine, one GPU API.} Everything is Vortex on one
+  M4 with Metal. Nothing here says how a discrete GPU with a real copy would
+  behave.
+\item \textbf{Short, unisolated runs.} Timed runs last 1 to 62~s including
+  process start-up, on a desktop with other applications open. Comparisons are
+  paired within blocks, which removes drift but not bursts.
+\item \textbf{Coverage is bought with overhead.} The 3.2\% figure is for a 16~KB
+  row of narrow control state. The 244~KB row needed by the field rules was
+  timed once (11.8~s against 9.4~s) and not benchmarked.
+\item \textbf{An unexplained cost.} Linking the library into the simulator slows
+  the 1-core model by about 100~ns per cycle even with capture off.
+\item \textbf{Detection is delayed to the chunk boundary.} A failure is known at
+  the end of its 16{,}384-cycle chunk, up to about a second of simulation later.
+\item \textbf{Simple rule language.} Rules are fixed shapes with windows of at
+  most 15 cycles plus hand-written monitors; there is no SVA compiler.
+\end{itemize}
+
+\section{Conclusion}
+
+On a unified-memory machine, a live RTL simulation can hand tens of thousands
+of simple rules to the integrated GPU for a few percent of wall time, and the
+count of rules stops mattering. The part of the design that sounded most
+important, avoiding the copy, turned out to matter least at practical row
+sizes. Whether the approach beats assertions compiled into the model is the
+open question this report leaves, and the first thing to measure next.
+
+\paragraph{Availability.} Code, patches for Vortex, run schedules, per-run
+data and the scripts that regenerate every table are at
+\url{https://github.com/theqiai/gpu-rtl-assert} under the Apache~2.0 licence.
+A longer lab record with every caveat is in \code{docs/study.md}.
+
+\paragraph{Acknowledgement.} The implementation, experiments and this text were
+produced with the assistance of Claude, an AI system by Anthropic.
+
+\begin{thebibliography}{99}\small\setlength\itemsep{1pt}
+\bibitem{berkovich13} S.~Berkovich, B.~Bonakdarpour, and S.~Fischmeister.
+GPU-based runtime verification. In \emph{IEEE International Symposium on
+Parallel and Distributed Processing (IPDPS)}, 2013.
+\bibitem{mangrove} N.~Bombieri, F.~Busato, A.~Danese, L.~Piccolboni, and
+G.~Pravadelli. Mangrove: An inference-based dynamic invariant mining for GPU
+architectures. \emph{IEEE Transactions on Computers}, 69(4), 2020.
+doi:10.1109/TC.2019.2953846.
+\bibitem{tong16} J.~G.~Tong, M.~Boul\'e, and Z.~Zilic. Accelerating assertion
+assessment using GPUs. In \emph{IEEE International High Level Design Validation
+and Test Workshop (HLDVT)}, 2016. doi:10.1109/HLDVT.2016.7748249.
+\bibitem{vortex} B.~Tine, K.~P.~Yalamarthy, F.~Elsabbagh, and H.~Kim. Vortex:
+Extending the RISC-V ISA for GPGPU and 3D-graphics. In \emph{IEEE/ACM
+International Symposium on Microarchitecture (MICRO)}, 2021.
+\bibitem{verilator} W.~Snyder. Verilator. \url{https://verilator.org}.
+\bibitem{daikon} M.~D.~Ernst, J.~H.~Perkins, P.~J.~Guo, S.~McCamant,
+C.~Pacheco, M.~S.~Tschantz, and C.~Xiao. The Daikon system for dynamic
+detection of likely invariants. \emph{Science of Computer Programming},
+69(1--3), 2007.
+\bibitem{goldmine} S.~Vasudevan, D.~Sheridan, S.~Patel, D.~Tcheng, B.~Tuohy,
+and D.~Johnson. GoldMine: Automatic assertion generation using data mining and
+static analysis. In \emph{Design, Automation and Test in Europe (DATE)}, 2010.
+\bibitem{harm} S.~Germiniani and G.~Pravadelli. HARM: A hint-based assertion
+miner. \emph{IEEE Transactions on Computer-Aided Design of Integrated Circuits
+and Systems}, 2022. doi:10.1109/TCAD.2022.3197525.
+\bibitem{taatizadeh16} P.~Taatizadeh and N.~Nicolici. Automated selection of
+assertions for bit-flip detection during post-silicon validation. \emph{IEEE
+Transactions on Computer-Aided Design of Integrated Circuits and Systems},
+35(12):2118--2130, 2016. doi:10.1109/TCAD.2016.2538087.
+\bibitem{sahoo08} S.~K.~Sahoo, M.-L.~Li, P.~Ramachandran, S.~V.~Adve,
+V.~S.~Adve, and Y.~Zhou. Using likely program invariants to detect hardware
+errors. In \emph{IEEE International Conference on Dependable Systems and
+Networks (DSN)}, 2008.
+\bibitem{rtlflow} D.-L.~Lin, H.~Ren, Y.~Zhang, B.~Khailany, and T.-W.~Huang.
+From RTL to CUDA: A GPU acceleration flow for RTL simulation with batch
+stimulus. In \emph{International Conference on Parallel Processing (ICPP)},
+2022.
+\bibitem{gem} Z.~Guo, Y.~Zhang, R.~Wang, Y.~Lin, and H.~Ren. GEM:
+GPU-accelerated emulator-inspired RTL simulation. In \emph{Design Automation
+Conference (DAC)}, 2025.
+\end{thebibliography}
+
+\end{document}

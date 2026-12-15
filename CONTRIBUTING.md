@@ -1,0 +1,23 @@
+# Contributing
+
+Thanks for looking. This is a small research code base; the bar for a change is that it is tested and that any number it produces can be regenerated.
+
+## Before you open a pull request
+
+- `make test` passes (103 cases at the time of writing). A change to a kernel or to the CPU reference needs a case in `tests/test_uma_pipe.cpp` that compares all three evaluators against the brute-force oracle.
+- `make example` still prints one failure at cycle 50004.
+- If you change `scripts/gen_probes.py`, check that its output for an existing model is unchanged unless the change is the point.
+
+## Results
+
+Files under `results/` are produced by the scripts in `scripts/` and are not edited by hand. If you rerun an experiment, say on what machine and commit the per-run CSV together with the summary.
+
+## Good first contributions
+
+- **The missing baseline:** the same rules written as SystemVerilog assertions and compiled into the model by Verilator, timed against the GPU path.
+- A second design.
+- A backend other than Metal.
+
+## Reporting a problem
+
+Open an issue with the macOS version, the chip, the Verilator version and the output of `make test`.
