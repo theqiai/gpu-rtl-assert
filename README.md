@@ -26,14 +26,16 @@
 Tracing, coverage and assertions are what make RTL simulation useful, and they are what make it slow. `gpu-rtl-assert` moves that work off the simulator thread. The Verilated model copies one row of design state per clock cycle into a ring buffer that the CPU and the integrated GPU both address. Metal compute kernels count toggles and check rules on full chunks while the simulator carries on.
 
 <p align="center">
-  <img src="assets/rule_sweep.svg" alt="Simulation speed against rule count: flat with rules on the GPU, falling with rules on the CPU" width="720">
+  <img src="assets/rule_sweep.svg" alt="Simulation speed against rule count: flat with rules on the GPU, falling for assertions compiled by Verilator and faster still for a per-cycle CPU loop" width="720">
 </p>
-<p align="center"><em>16-core Vortex GPGPU model, <code>sgemm</code>, median of 5 runs. With the rules on the GPU, speed does not depend on how many there are.</em></p>
+<p align="center"><em>16-core Vortex GPGPU model, <code>sgemm</code>, median of 5 runs. With the rules on the GPU, speed does not depend on how many there are; below about a thousand rules, assertions compiled by Verilator are cheaper.</em></p>
 
 ## Highlights
 
 - **3.2% overhead** (95% CI 2.3 to 4.0%) on a 16-core Vortex model with 4,096 live rules, against the unmodified simulator.
-- **Flat in rule count.** Wall time moves by at most 0.2% between 0 and 32,768 rules. A per-cycle CPU loop checking the same rules is 2.2 times slower at 32,768.
+- **Flat in rule count.** Wall time moves by at most 0.2% between 0 and 32,768 rules.
+- **Compared with Verilator's own assertions.** The same 13,698 mined rules compiled into the model as SystemVerilog assertions cost 17.9%; on the GPU they cost 2.2%. Below about a thousand rules the compiled assertions win. Both flag exactly the same rules.
+- **No rebuild to change rules.** A rule set is a file read at start-up.
 - **No RTL changes.** A generator reads the Verilated model and emits the capture function. The instrumented and the bare simulator run the same model.
 - **Flight recorder.** On a failure, a 24 MB window around the failing cycle is on disk 0.45 s later. A full VCD of the same run is 280 to 295 GB.
 - **Checked three ways.** GPU kernels, an independent CPU evaluator and a brute-force oracle agree on 103 unit-test cases and on real Vortex traffic.
@@ -138,6 +140,17 @@ All measurements are on one Apple M4 Mac mini (24 GB) with Verilator 5.054 and a
 | 4 cores, L2 | +4.2% [2.1, 6.4] | +1.0% more | 7.0x | 4.0x |
 | 16 cores, L2, L3 | +3.2% [2.3, 4.0] | +1.0% more | 5.7x | 3.7x |
 
+**Against assertions compiled by Verilator** (16-core model, `sgemm`, mined rules, wall time against no rules, 5 blocks)
+
+| Rules | On the GPU | Compiled assertions | CPU loop |
+| ---: | ---: | ---: | ---: |
+| 64 | +2.2% [1.6, 2.9] | +0.5% [-0.3, 1.4] | +6.7% [5.4, 8.1] |
+| 512 | +2.3% [1.6, 3.0] | +0.4% [-0.3, 1.1] | +7.0% [6.2, 7.8] |
+| 4,096 | +2.5% [1.3, 3.7] | +6.0% [5.5, 6.6] | +17.4% [16.8, 18.0] |
+| 13,698 | +2.2% [1.3, 3.2] | +17.9% [14.2, 21.8] | +53.3% [52.4, 54.3] |
+
+The lines cross between 512 and 4,096 rules. Run in the same simulation, the GPU and the assertions flag exactly the same rules on three programs (checked on the 4,886 rules whose signals are in that build's captured row). Reproduce with `python3 scripts/exp7_sva.py probe`, then `build`, `check`, `run`, `summarize`.
+
 **Flight recorder** (four hand-written faults, each armed after two million cycles)
 
 | | GPU pipeline | VCD + rules on CPU |
@@ -165,7 +178,7 @@ Screening the 548,132 candidate two-bit rules took 34 simulator runs and under t
 
 Read these before relying on any number above. The [report](paper/gpu-rtl-assert.pdf) and the [lab record](docs/study.md) give the detail.
 
-- **Not compared with compiled assertions.** The CPU baseline is this library's own per-cycle evaluator. The same rules were not written as SystemVerilog assertions and compiled into the model by Verilator.
+- **It only pays for large rule sets.** Below about a thousand rules, assertions compiled by Verilator are cheaper than capturing for the GPU. The assertion comparison is one simulator, one program and two-bit rules only.
 - **Zero-copy barely matters at these row sizes.** Copying each chunk to the GPU costs about 1%. The hypothesis that it would be clearly slower was not supported.
 - **One design, one machine, Metal only.**
 - **The fault result is close to circular.** A flipped pipeline-register bit is exactly what a `COPY` rule forbids; a parity bit per register would do as well. Mined rules are likely invariants: 16 to 22% of them fail on a program they were not mined on.
@@ -201,7 +214,7 @@ Read these before relying on any number above. The [report](paper/gpu-rtl-assert
 
 ## Contributing
 
-Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). The most useful contribution right now is the missing baseline: the same rules as SystemVerilog assertions compiled by Verilator.
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). The most useful contributions right now are a second design and a backend other than Metal.
 
 ## License
 

@@ -14,7 +14,7 @@ Files under `results/` are produced by the scripts in `scripts/` and are not edi
 
 ## Good first contributions
 
-- **The missing baseline:** the same rules written as SystemVerilog assertions and compiled into the model by Verilator, timed against the GPU path.
+- The assertion comparison (`scripts/exp7_sva.py`) on a second program, or with the field rules translated.
 - A second design.
 - A backend other than Metal.
 

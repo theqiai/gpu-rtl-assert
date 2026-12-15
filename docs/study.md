@@ -533,6 +533,27 @@ Core stratum, 1,000 faults:
 * **Still likely invariants.** 16% of the field rules fail on some unseen fault-free program, and 9.4 suggests that needs more training programs, which was not repeated here. As in 9.2, the faults are injected into the same program the rules were mined on.
 * **Cost.** Throughput with the 15 times wider row was not measured beyond the single timing above.
 
+### 9.6 The same rules as assertions compiled by Verilator
+
+The CPU baseline of Section 6 is this library's own per-cycle loop. This step compares against what a Verilator user would write. Script: `scripts/exp7_sva.py`. Results: `results/exp7_sva.csv`, `results/exp7_summary.csv`, `results/exp7_check.csv`.
+
+* **Translation.** Each two-bit rule of 9.1 becomes one concurrent assertion over `$past`, in a module bound into `rtlsim_shim` and compiled with `--assert`. Verilator resolves 13,698 of the 13,819 rules; the other 121 name signals that exist only in the generated model and are left out of every arm. Subsets of 64, 512, 4,096 and all 13,698 rules are nested (one seeded shuffle). Each subset is its own build of the `S3` model, about 100 s.
+* **Arms.** The hook binary of 9.1 with capture off (no rules), with the rules on the GPU, and with the rules in the CPU loop; and the assertion build with capture off. `sgemm -n64`, 5 blocks of 13 runs in random order, one process per run, 20 s cooldown. All 65 runs passed and no rule failed. Load average before a run: median 1.8, maximum 2.7.
+
+| Rules | On the GPU | Compiled assertions | CPU loop | Assertions against GPU |
+| ---: | ---: | ---: | ---: | ---: |
+| 64 | +2.2% [1.6, 2.9] | +0.5% [-0.3, 1.4] | +6.7% [5.4, 8.1] | 0.98x [0.97, 0.99] |
+| 512 | +2.3% [1.6, 3.0] | +0.4% [-0.3, 1.1] | +7.0% [6.2, 7.8] | 0.98x [0.98, 0.99] |
+| 4,096 | +2.5% [1.3, 3.7] | +6.0% [5.5, 6.6] | +17.4% [16.8, 18.0] | 1.03x [1.03, 1.04] |
+| 13,698 | +2.2% [1.3, 3.2] | +17.9% [14.2, 21.8] | +53.3% [52.4, 54.3] | 1.15x [1.12, 1.19] |
+
+Wall time against the no-rules arm (9,160 ms, 13.87 kHz), 95% intervals paired within blocks.
+
+* **Reading.** Compiled assertions cost about 0.9 ns per rule per cycle, the CPU loop 2.8 ns. Below about a thousand rules the assertions are the cheapest option, because capture alone costs the GPU path 2%. The lines cross between 512 and 4,096 rules, and at 13,698 the assertion build is 15% slower than the GPU path. The GPU path also needs no rebuild when the rules change.
+* **Agreement.** The assertion builds have the hook compiled in, so the GPU can check the same rules in the same process (`check`). On `sgemm`, `conv3` and `bfs` the two flag exactly the same rules at every size (at 13,698: 0, 695 and 516). This covers the 4,886 rules whose signals are in that build's 4,096-word row.
+* **Two mistakes found by that check.** Comparing verdicts between two separate builds does not work: the never-reset registers of `VX_cta_dispatch` start with different random values in each (120 rules disagreed). And `sig >> k` on a multi-dimensional packed signal does not select the bit the model stores at position `k`; the generator now reads every bit through a flat copy.
+* **Limits.** One program, two-bit rules only, 5 blocks. The assertions detect failure but do not count attempts, which the GPU does. The 32,768-rule sweep of Section 6 uses synthetic rules and was not repeated with assertions. The field rules of 9.5 were not translated.
+
 ---
 
 ## 10. Quick Start
@@ -588,6 +609,13 @@ python3 scripts/exp5_curve.py all
 TREE_TAG=wide UMA_PROBE_WIDE=1 scripts/exp4_build.sh
 python3 scripts/exp6_mine.py all
 python3 scripts/exp6_faults.py run
+# Compiled-assertion baseline (Section 9.6): four more S3 builds (about 8 minutes),
+# agreement check, timed comparison (about 45 minutes)
+python3 scripts/exp7_sva.py probe
+python3 scripts/exp7_sva.py build
+python3 scripts/exp7_sva.py check
+python3 scripts/exp7_sva.py run
+python3 scripts/exp7_sva.py summarize
 ```
 
 Metal baseline benchmark from Section 2:

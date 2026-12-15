@@ -36,8 +36,12 @@ one row of design state per clock cycle into a ring buffer that the CPU and the
 integrated GPU of an Apple~M4 both address; Metal compute kernels count toggles
 and check rules on full chunks while the simulator keeps running. On a 16-core
 Vortex GPGPU model the pipeline costs 3.2\% of wall time (95\% CI 2.3 to 4.0\%)
-with 4{,}096 rules, and that cost does not move between 0 and 32{,}768 rules,
-where a per-cycle CPU loop evaluating the same rules is 2.2 times slower. A
+with 4{,}096 rules, and that cost does not move between 0 and 32{,}768 rules.
+Against the baseline that matters, the same rules compiled into the model by
+Verilator as SystemVerilog assertions, the answer depends on how many there
+are: below about a thousand rules compiled assertions are cheaper, at 4{,}096
+they cost 6.0\% against 2.5\% on the GPU, and at 13{,}698 they cost 17.9\%
+against 2.2\%. A
 flight recorder built on the ring keeps a 24~MB window around a failure where a
 full VCD of the same run is 280 to 295~GB. As a use case, half a million
 candidate rules are mined from the design's behaviour and scored against 1{,}600
@@ -76,6 +80,8 @@ engineering report, not a claim of a new method. Its contributions are:
   value of zero-copy on three sizes of the Vortex GPGPU~\cite{vortex}
   (Section~\ref{sec:eval}), including two results that went against the
   hypotheses the experiment was designed around.
+\item A comparison with the same rules compiled into the model as
+  SystemVerilog assertions, with a check that both flag the same rules.
 \item A case study that uses the pipeline to screen mined rules and score them
   by fault injection (Section~\ref{sec:mining}).
 \end{itemize}
@@ -223,6 +229,58 @@ cycle and is 2.2 times slower at 32{,}768 rules. The experiment was designed
 expecting a tenfold drop; on this model a cycle already takes about 63~\textmu s,
 so a tenfold drop would need roughly 250{,}000 rules.
 
+\begin{table}[t]
+\centering\small
+\begin{tabular}{rrrr}
+\toprule
+Rules & On the GPU & Compiled assertions & CPU loop \\
+\midrule
+64       & $+2.2\%$ [1.6, 2.9] & $+0.5\%$ [$-0.3$, 1.4] & $+6.7\%$ [5.4, 8.1] \\
+512      & $+2.3\%$ [1.6, 3.0] & $+0.4\%$ [$-0.3$, 1.1] & $+7.0\%$ [6.2, 7.8] \\
+4{,}096  & $+2.5\%$ [1.3, 3.7] & $+6.0\%$ [5.5, 6.6]    & $+17.4\%$ [16.8, 18.0] \\
+13{,}698 & $+2.2\%$ [1.3, 3.2] & $+17.9\%$ [14.2, 21.8] & $+53.3\%$ [52.4, 54.3] \\
+\bottomrule
+\end{tabular}
+\caption{Wall time against the same simulator with no rules, S3 with
+\code{sgemm}, mined rules, 5 blocks. The GPU and CPU-loop arms load the rules
+from a file at start-up; each row of the assertion arm is a separate build of
+the model.}
+\label{tab:sva}
+\end{table}
+
+\paragraph{Against compiled assertions.} The CPU loop above is this library's
+own evaluator, not what a Verilator user would write. For the comparison that
+matters, the mined two-bit rules of Section~\ref{sec:mining} were translated to
+concurrent SystemVerilog assertions over \code{\$past}, bound into the design
+and compiled by Verilator with \code{-{}-assert}. Verilator accepted 13{,}698 of
+the 13{,}819 rules; the rest name signals that exist only inside the generated
+model. Nested subsets of 64 to 13{,}698 rules were timed in all three forms
+(Table~\ref{tab:sva}).
+
+Compiled assertions are much better than the CPU loop, about 0.9~ns per rule
+per cycle against 2.8~ns, and below roughly a thousand rules they are the
+cheapest option: they cost nothing measurable, while capture alone costs the
+GPU path 2\%. The lines cross between 512 and 4{,}096 rules. At 13{,}698 rules
+the model with assertions is 15\% slower than the GPU path (ratio 1.15, CI 1.12
+to 1.19). So the claim that survives is narrower than the one the project
+started with: offloading pays for rule sets in the thousands, which is the
+regime of mined or generated rules, not of hand-written ones.
+
+Two things outside the table also differ. A rule set on the GPU is a file read
+at start-up, so the 34 screening runs of Section~\ref{sec:mining} used one
+binary; every change to a compiled assertion set is a rebuild of about 100~s on
+this model. In the other direction, an assertion reports at its cycle and the
+GPU at the end of a 16{,}384-cycle chunk.
+
+The translation was checked by running the GPU and the assertions in the same
+process on the assertion build, on three programs. They flag exactly the same
+rules, for example 695 on \code{conv3} and 516 on \code{bfs} at the largest
+size. That check covers the 4{,}886 rules whose signals lie in that build's
+captured row. Getting there took two corrections that are worth recording:
+never-reset registers start with different random values in two separate
+builds, so rule verdicts cannot be compared across builds; and a bit of a
+multi-dimensional packed signal has to be read through a flat copy.
+
 \paragraph{Zero-copy.} The hypothesis that copying each chunk to the GPU would
 be clearly slower, with the simulator stalling, is \emph{not supported}. The
 copy arm is about 1\% slower and its interval excludes zero only at S3; neither
@@ -329,10 +387,11 @@ on the CPU, reactive and unmodified, and only the checking moves.
 \section{Limitations}\label{sec:limits}
 
 \begin{itemize}\setlength\itemsep{1pt}
-\item \textbf{No comparison with compiled assertions.} The CPU baseline is this
-  library's own per-cycle evaluator. The same rules were not written as
-  SystemVerilog assertions and compiled into the model by Verilator, which is
-  the comparison a user would care about most.
+\item \textbf{The assertion comparison is narrow.} One simulator, one program,
+  two-bit rules only, 5 blocks. The assertions only detect failure, while the
+  GPU also counts attempts, which favours the assertions. The headline sweep to
+  32{,}768 rules (Figure~\ref{fig:sweep}) uses synthetic rules and was not
+  repeated with compiled assertions; field rules were not translated.
 \item \textbf{One design, one machine, one GPU API.} Everything is Vortex on one
   M4 with Metal. Nothing here says how a discrete GPU with a real copy would
   behave.
@@ -353,11 +412,12 @@ on the CPU, reactive and unmodified, and only the checking moves.
 \section{Conclusion}
 
 On a unified-memory machine, a live RTL simulation can hand tens of thousands
-of simple rules to the integrated GPU for a few percent of wall time, and the
-count of rules stops mattering. The part of the design that sounded most
-important, avoiding the copy, turned out to matter least at practical row
-sizes. Whether the approach beats assertions compiled into the model is the
-open question this report leaves, and the first thing to measure next.
+of simple rules to the integrated GPU for two to three percent of wall time,
+and the count of rules stops mattering. Compared with assertions compiled into
+the model, that is a loss below about a thousand rules and a gain of 15\% at
+fourteen thousand, with no rebuild when the rules change. The part of the
+design that sounded most important, avoiding the copy, turned out to matter
+least at practical row sizes.
 
 \paragraph{Availability.} Code, patches for Vortex, run schedules, per-run
 data and the scripts that regenerate every table are at

@@ -60,14 +60,14 @@
 
   <div class="stats">
     <div class="stat"><div class="n">3.2%</div><div class="l">overhead on a 16-core Vortex model with 4,096 live rules</div></div>
-    <div class="stat"><div class="n">32,768</div><div class="l">rules checked with no measurable change in wall time</div></div>
+    <div class="stat"><div class="n">2.2%</div><div class="l">cost of 13,698 rules on the GPU; compiled into the model by Verilator they cost 17.9%</div></div>
     <div class="stat"><div class="n">24 MB</div><div class="l">failure window on disk, where a full VCD is 280 to 295 GB</div></div>
     <div class="stat"><div class="n">103</div><div class="l">unit-test cases: GPU, CPU reference and oracle agree</div></div>
   </div>
 
   <figure>
-    <img src="assets/rule_sweep.svg" alt="Line chart. With rules on the GPU, simulation speed stays at about 15.7 kHz from 64 to 32,768 rules. With rules on the CPU it falls from 15.1 to 7.0 kHz.">
-    <figcaption>Simulation speed against rule count on the 16-core model running <code>sgemm</code>, median of 5 runs.</figcaption>
+    <img src="assets/rule_sweep.svg" alt="Line chart of simulation speed from 64 to 13,698 rules. On the GPU it stays at 13.6 kHz. With assertions compiled by Verilator it falls from 13.9 to 11.9 kHz. With a per-cycle CPU loop it falls from 13.1 to 9.1 kHz.">
+    <figcaption>Simulation speed against rule count on the 16-core model running <code>sgemm</code>, median of 5 runs. Below about a thousand rules, compiled assertions are cheaper.</figcaption>
   </figure>
 
   <h2>Results</h2>
@@ -92,7 +92,7 @@
   <h2>What this is not</h2>
   <ul>
     <li><b>Not a new method.</b> GPU monitoring of CPU programs, GPU invariant mining and bit-flip scoring of mined assertions all have prior work, cited in the report.</li>
-    <li><b>Not compared with compiled assertions.</b> The CPU baseline is the library's own evaluator, not SystemVerilog assertions compiled by Verilator.</li>
+    <li><b>Not a win for small rule sets.</b> Below about a thousand rules, assertions compiled by Verilator are cheaper. The gain is 15% at 13,698 rules.</li>
     <li><b>Zero-copy is worth about 1%</b> at the row sizes that keep overhead low. The hypothesis that it would matter more was not supported.</li>
     <li><b>The fault result is close to circular:</b> a flipped pipeline-register bit is what a copy rule forbids, and a parity bit would do as well.</li>
     <li><b>One design, one machine, Metal only.</b></li>
