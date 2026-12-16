@@ -62,10 +62,13 @@ how much of the checking can be done on the GPU, concurrently, without the
 simulator waiting for it?
 
 The idea of monitoring a CPU program from a GPU is not new. Berkovich et
-al.~\cite{berkovich13} did it for C programs in 2013, Mangrove~\cite{mangrove}
-mines invariants from stored hardware traces on a GPU, and Tong et
-al.~\cite{tong16} assess assertions against mutated designs on a GPU. What this
-report adds is an open implementation for a live RTL simulation, and
+al.~\cite{berkovich13} did it for software in 2013 with the architecture used
+here: the program accumulates a trace, and chunks of it are checked by GPU
+threads while the program runs on. They also expected the cost of moving the
+trace to fall once CPU and GPU share an address space. Mangrove~\cite{mangrove}
+mines invariants from stored execution traces on a GPU, and Tong et
+al.~\cite{tong16} simulate mutated designs on a GPU to assess assertions. What
+this report adds is an open implementation for a live RTL simulation, and
 measurements of what it costs and where it stops paying off. It is an
 engineering report, not a claim of a new method. Its contributions are:
 
@@ -312,8 +315,10 @@ Because rules are nearly free, many can be tried. This section uses the
 pipeline to mine likely invariants in the manner of
 Daikon~\cite{daikon}, GoldMine~\cite{goldmine} and HARM~\cite{harm}, and
 scores them by fault injection as Taatizadeh and Nicolici~\cite{taatizadeh16}
-do for bit-flip detection. The method is theirs; the point here is that the
-screening fits in minutes on a desktop.
+do for bit-flip detection. Their method is the stronger one: they start from
+GoldMine assertions that a formal tool has proven, while the rules here are only
+checked on more programs. The point here is that the screening fits in minutes
+on a desktop.
 
 \paragraph{Mining.} For every captured bit of S3, eight random partner bits
 from the same module instance give 548{,}132 candidate two-bit rules. Checking
@@ -374,12 +379,15 @@ hardware assertions. Mangrove~\cite{mangrove} does the mining itself on a GPU
 from stored traces with user-defined templates, and is the closest prior work
 to the screening step here.
 \emph{Invariants as error detectors.} Sahoo et al.~\cite{sahoo08} detect
-hardware errors with likely program invariants; Taatizadeh and
-Nicolici~\cite{taatizadeh16} select assertions by their ability to detect bit
-flips.
-\emph{GPU monitoring.} Berkovich et al.~\cite{berkovich13} run temporal-logic
-monitors on a GPU beside a running C program, and Tong et al.~\cite{tong16} use
-a GPU to assess assertions over many mutated designs.
+permanent hardware faults with likely invariants on program variables;
+Taatizadeh and Nicolici~\cite{taatizadeh16} rank assertions by their ability to
+detect bit flips, to choose which to build into silicon as monitors.
+\emph{GPU monitoring.} Berkovich et al.~\cite{berkovich13} check linear temporal
+logic properties of running software on a GPU, and are the closest prior work
+to the pipeline as a whole. Their properties are more general than the fixed
+shapes here; what differs is the setting, a cycle-accurate hardware model with
+thousands of signals and rules per cycle. Tong et al.~\cite{tong16} use a GPU to
+assess assertions over many mutated designs.
 \emph{GPU RTL simulation.} RTLflow~\cite{rtlflow} and GEM~\cite{gem} move the
 simulation itself to the GPU. This work is complementary: the simulator stays
 on the CPU, reactive and unmodified, and only the checking moves.
@@ -430,28 +438,31 @@ produced with the assistance of Claude, an AI system by Anthropic.
 \begin{thebibliography}{99}\small\setlength\itemsep{1pt}
 \bibitem{berkovich13} S.~Berkovich, B.~Bonakdarpour, and S.~Fischmeister.
 GPU-based runtime verification. In \emph{IEEE International Symposium on
-Parallel and Distributed Processing (IPDPS)}, 2013.
+Parallel and Distributed Processing (IPDPS)}, pages 1025--1036, 2013.
+doi:10.1109/IPDPS.2013.105.
 \bibitem{mangrove} N.~Bombieri, F.~Busato, A.~Danese, L.~Piccolboni, and
 G.~Pravadelli. Mangrove: An inference-based dynamic invariant mining for GPU
-architectures. \emph{IEEE Transactions on Computers}, 69(4), 2020.
+architectures. \emph{IEEE Transactions on Computers}, 69(4):606--620, 2020.
 doi:10.1109/TC.2019.2953846.
 \bibitem{tong16} J.~G.~Tong, M.~Boul\'e, and Z.~Zilic. Accelerating assertion
 assessment using GPUs. In \emph{IEEE International High Level Design Validation
-and Test Workshop (HLDVT)}, 2016. doi:10.1109/HLDVT.2016.7748249.
+and Test Workshop (HLDVT)}, pages 9--16, 2016. doi:10.1109/HLDVT.2016.7748249.
 \bibitem{vortex} B.~Tine, K.~P.~Yalamarthy, F.~Elsabbagh, and H.~Kim. Vortex:
 Extending the RISC-V ISA for GPGPU and 3D-graphics. In \emph{IEEE/ACM
-International Symposium on Microarchitecture (MICRO)}, 2021.
+International Symposium on Microarchitecture (MICRO)}, pages 754--766, 2021.
+doi:10.1145/3466752.3480128.
 \bibitem{verilator} W.~Snyder. Verilator. \url{https://verilator.org}.
 \bibitem{daikon} M.~D.~Ernst, J.~H.~Perkins, P.~J.~Guo, S.~McCamant,
 C.~Pacheco, M.~S.~Tschantz, and C.~Xiao. The Daikon system for dynamic
 detection of likely invariants. \emph{Science of Computer Programming},
-69(1--3), 2007.
+69(1--3):35--45, 2007. doi:10.1016/j.scico.2007.01.015.
 \bibitem{goldmine} S.~Vasudevan, D.~Sheridan, S.~Patel, D.~Tcheng, B.~Tuohy,
 and D.~Johnson. GoldMine: Automatic assertion generation using data mining and
-static analysis. In \emph{Design, Automation and Test in Europe (DATE)}, 2010.
+static analysis. In \emph{Design, Automation and Test in Europe (DATE)}, pages 626--629, 2010.
+doi:10.1109/DATE.2010.5457129.
 \bibitem{harm} S.~Germiniani and G.~Pravadelli. HARM: A hint-based assertion
 miner. \emph{IEEE Transactions on Computer-Aided Design of Integrated Circuits
-and Systems}, 2022. doi:10.1109/TCAD.2022.3197525.
+and Systems}, 41(11):4277--4288, 2022. doi:10.1109/TCAD.2022.3197525.
 \bibitem{taatizadeh16} P.~Taatizadeh and N.~Nicolici. Automated selection of
 assertions for bit-flip detection during post-silicon validation. \emph{IEEE
 Transactions on Computer-Aided Design of Integrated Circuits and Systems},
@@ -459,14 +470,14 @@ Transactions on Computer-Aided Design of Integrated Circuits and Systems},
 \bibitem{sahoo08} S.~K.~Sahoo, M.-L.~Li, P.~Ramachandran, S.~V.~Adve,
 V.~S.~Adve, and Y.~Zhou. Using likely program invariants to detect hardware
 errors. In \emph{IEEE International Conference on Dependable Systems and
-Networks (DSN)}, 2008.
+Networks (DSN)}, pages 70--79, 2008. doi:10.1109/DSN.2008.4630072.
 \bibitem{rtlflow} D.-L.~Lin, H.~Ren, Y.~Zhang, B.~Khailany, and T.-W.~Huang.
 From RTL to CUDA: A GPU acceleration flow for RTL simulation with batch
 stimulus. In \emph{International Conference on Parallel Processing (ICPP)},
-2022.
+2022. doi:10.1145/3545008.3545091.
 \bibitem{gem} Z.~Guo, Y.~Zhang, R.~Wang, Y.~Lin, and H.~Ren. GEM:
 GPU-accelerated emulator-inspired RTL simulation. In \emph{Design Automation
-Conference (DAC)}, 2025.
+Conference (DAC)}, 2025. doi:10.1109/DAC63849.2025.11132713.
 \end{thebibliography}
 
 \end{document}
