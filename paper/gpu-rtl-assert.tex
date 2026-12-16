@@ -45,7 +45,11 @@ against 2.2\%. A
 flight recorder built on the ring keeps a 24~MB window around a failure where a
 full VCD of the same run is 280 to 295~GB. As a use case, half a million
 candidate rules are mined from the design's behaviour and scored against 1{,}600
-injected single-bit upsets. The report states plainly what is not new, what was
+injected single-bit upsets. A second study, with pass marks written first,
+brings back 48 fixed bugs in two other processors, CVA6 and BlackParrot: mined
+rules catch 22 before the program goes wrong, just short of the half required,
+where a random 512 of them catch one; but about half of unseen tests raise a
+false alarm. The report states plainly what is not new, what was
 not measured, and where a hypothesis failed: avoiding the copy to the GPU, the
 feature the design is named for, is worth about 1\% at the row sizes that keep
 overhead low. Code, data and scripts are open source.
@@ -87,6 +91,9 @@ engineering report, not a claim of a new method. Its contributions are:
   SystemVerilog assertions, with a check that both flag the same rules.
 \item A case study that uses the pipeline to screen mined rules and score them
   by fault injection (Section~\ref{sec:mining}).
+\item A study of mined rules on 48 real, already fixed bugs in two other
+  processors, against pass marks set in advance, two of which were missed
+  (Section~\ref{sec:bugs}).
 \end{itemize}
 
 \section{Design}\label{sec:design}
@@ -371,6 +378,110 @@ no untouched test set, and the faults are injected into a program the rules
 were mined on. Third, field rules also fire on 576 of the 1{,}513 faults that
 did not affect the program, so a firing rule does not mean a wrong result.
 
+\section{Real bugs in two other designs}\label{sec:bugs}
+
+The results so far show that many rules are affordable, not that they are
+useful. This section tests that on real bugs in designs other than Vortex. Four
+pass marks were written down before any rule was mined on these designs
+(\code{bugstudy/PLAN.md}); Table~\ref{tab:marks} gives the outcome.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrl}
+\toprule
+Question & Pass mark & Measured & Met \\
+\midrule
+Bugs caught before the program goes wrong & $\geq 50\%$ & 22 of 48 (46\%) & no \\
+Bugs caught by a random 512 rules & $\leq 11$ & 1 (range 0 to 3) & yes \\
+Left-out tests that raise a false alarm & $\leq 20\%$ & 48\%, 47\%, 60\% & no \\
+Full rule set, GPU against compiled & intervals apart & $1.14\times$ against $8.43\times$ & yes \\
+\bottomrule
+\end{tabular}
+\caption{Pass marks of the bug study. The second is half of the number caught by
+all rules, and its result is the median of 100 draws. The three false-alarm
+rates are for the two CVA6 configurations and BlackParrot (158 of 326, 136 of
+289 and 110 of 183 tests).}
+\label{tab:marks}
+\end{table}
+
+\paragraph{Bugs.} The designs are the RISC-V processors CVA6~\cite{cva6}, in two
+configurations with about 72{,}000 captured bits per cycle, and
+BlackParrot~\cite{blackparrot}, with one core and 44{,}000 bits. To avoid picking
+bugs by hand, every commit to the RTL in a date range was undone, one at a
+time, on the current version, and the project's test suite was run. Of 155
+commits, 49 make a test fail that passes otherwise; for 68 no test notices, 33
+cannot be undone on their own and 5 do not build. One of the 49 is not a fix and
+was dropped, which leaves 34 bugs in CVA6 and 14 in BlackParrot.
+
+\paragraph{Rules.} For each bug, rules of all seven shapes were mined on the
+\emph{buggy} build, from the tests that still pass on it; 600{,}000 to 770{,}000
+candidates leave 57{,}000 to 80{,}000 rules. The failing test was then run with
+those rules. An alarm counts as real if the rule fails on the buggy build and
+not on the fixed build running the same test, and as in time if it comes before
+the program retires an instruction address that the fixed build never reaches.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Rules used & 64 & 512 & 4{,}096 & 16{,}384 & all \\
+\midrule
+Bugs caught, of 48 & 0 & 1 & 5 & 13 & 22 \\
+\bottomrule
+\end{tabular}
+\caption{Bugs caught in time against the number of rules. Subsets are random,
+median of 100 draws.}
+\label{tab:subset}
+\end{table}
+
+\paragraph{Detection.} In time, the rules catch 15 of 34 bugs in CVA6 and 7 of
+14 in BlackParrot. Counting alarms at any point before the test ends gives 33
+of 48, but that includes alarms set off by the test's own failure code.
+Table~\ref{tab:subset} is the result that bears on this project: small random
+subsets find almost nothing, and the number caught is still rising at the full
+set. CVA6's own assertions fire on one of its 34 bugs, one that the mined rules
+miss; BlackParrot was built without its assertions, as its own build does.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{rrr}
+\toprule
+Rules & On the GPU & Compiled assertions \\
+\midrule
+512      & $1.11\times$ [1.11, 1.12] & $1.09\times$ [1.08, 1.10] \\
+4{,}096  & $1.12\times$ [1.11, 1.13] & $1.55\times$ [1.54, 1.56] \\
+71{,}406 & $1.14\times$ [1.13, 1.15] & $8.43\times$ [8.37, 8.49] \\
+\bottomrule
+\end{tabular}
+\caption{Wall time against the same simulator with no rules, CVA6 running a
+matrix multiply of 355{,}819 cycles, 8 blocks.}
+\label{tab:cvacost}
+\end{table}
+
+\paragraph{Cost.} Table~\ref{tab:cvacost} repeats the comparison of
+Table~\ref{tab:sva} on CVA6 with all rule shapes. The compiled assertions cost
+about 0.7~ns per rule per cycle at the full set, close to the figure on Vortex,
+but a CVA6 cycle takes 6.4~\textmu s to simulate instead of 63~\textmu s, so the
+same number of rules weighs ten times more. The smaller model also makes capture
+dearer in proportion: the GPU path costs 11 to 14\% here, not 3\%. The lines
+again cross between 512 and 4{,}096 rules. On 2{,}753 rules chosen because they
+do fail, the GPU and the assertions flag the same ones on all four programs
+tried.
+
+\paragraph{Noise.} The alarms are not usable as they stand. On the failing test
+the median bug comes with 20 false alarms, and a caught bug with a median of 3.5
+real ones; only 2 of the 22 caught bugs have no false alarm. Telling the two
+apart here took the fixed design, which a user would not have.
+
+\paragraph{Cautions.} In 8 of the 22 catches the first real alarm comes 25
+cycles or less before the program goes wrong, so it may be the first sign of the
+wrong path and not of its cause. Every bug here is one that a directed test now
+exposes, so nothing shows that rules would find a bug no test triggers. Undoing
+one commit on today's code is not exactly the historical bug. And one step
+departed from the plan: candidates were drawn from bits that toggle on the
+fixed build in any test, the failing ones included. Dropping every rule that
+could have gained from this still leaves 22 bugs caught.
+
 \section{Related work}
 
 \emph{Assertion and invariant mining.} Daikon~\cite{daikon} introduced likely
@@ -395,13 +506,16 @@ on the CPU, reactive and unmodified, and only the checking moves.
 \section{Limitations}\label{sec:limits}
 
 \begin{itemize}\setlength\itemsep{1pt}
-\item \textbf{The assertion comparison is narrow.} One simulator, one program,
-  two-bit rules only, 5 blocks. The assertions only detect failure, while the
+\item \textbf{The assertion comparison is narrow.} One simulator, and one program
+  on each of two designs; on Vortex, two-bit rules only. The assertions only detect failure, while the
   GPU also counts attempts, which favours the assertions. The headline sweep to
   32{,}768 rules (Figure~\ref{fig:sweep}) uses synthetic rules and was not
-  repeated with compiled assertions; field rules were not translated.
-\item \textbf{One design, one machine, one GPU API.} Everything is Vortex on one
-  M4 with Metal. Nothing here says how a discrete GPU with a real copy would
+  repeated with compiled assertions.
+\item \textbf{Mined rules are noisy.} On real bugs they caught 22 of 48, and
+  about half of unseen tests raised a false alarm (Section~\ref{sec:bugs}).
+\item \textbf{One machine, one GPU API.} Everything ran on one M4 with Metal.
+  Sections~\ref{sec:eval} and~\ref{sec:mining} are on Vortex alone; CVA6 and
+  BlackParrot appear only in the bug study. Nothing here says how a discrete GPU with a real copy would
   behave.
 \item \textbf{Short, unisolated runs.} Timed runs last 1 to 62~s including
   process start-up, on a desktop with other applications open. Comparisons are
@@ -420,17 +534,21 @@ on the CPU, reactive and unmodified, and only the checking moves.
 \section{Conclusion}
 
 On a unified-memory machine, a live RTL simulation can hand tens of thousands
-of simple rules to the integrated GPU for two to three percent of wall time,
-and the count of rules stops mattering. Compared with assertions compiled into
-the model, that is a loss below about a thousand rules and a gain of 15\% at
-fourteen thousand, with no rebuild when the rules change. The part of the
+of simple rules to the integrated GPU, for two to three percent of wall time on
+a 16-core GPGPU and 14\% on a much smaller processor, and the count of rules stops mattering. Compared with assertions compiled into
+the model, that is a loss below about a thousand rules. Above that it is a
+gain, 15\% at fourteen thousand rules on the larger model and more than
+sevenfold at seventy-one thousand on the smaller one, with no rebuild when the
+rules change. On real bugs the large rule count is what did the catching, 22 of
+48 against 1 for a random 512, but that is short of the mark set in advance, and
+the false alarms have to come down before such rules are of practical use. The part of the
 design that sounded most important, avoiding the copy, turned out to matter
 least at practical row sizes.
 
 \paragraph{Availability.} Code, patches for Vortex, run schedules, per-run
 data and the scripts that regenerate every table are at
 \url{https://github.com/theqiai/gpu-rtl-assert} under the Apache~2.0 licence.
-A longer lab record with every caveat is in \code{docs/study.md}.
+The bug study, with its plan, is in \code{bugstudy/}. A longer lab record with every caveat is in \code{docs/study.md}.
 
 \paragraph{Acknowledgement.} The implementation, experiments and this text were
 produced with the assistance of Claude, an AI system by Anthropic.
@@ -451,6 +569,15 @@ and Test Workshop (HLDVT)}, pages 9--16, 2016. doi:10.1109/HLDVT.2016.7748249.
 Extending the RISC-V ISA for GPGPU and 3D-graphics. In \emph{IEEE/ACM
 International Symposium on Microarchitecture (MICRO)}, pages 754--766, 2021.
 doi:10.1145/3466752.3480128.
+\bibitem{cva6} F.~Zaruba and L.~Benini. The cost of application-class processing:
+Energy and performance analysis of a Linux-ready 1.7-GHz 64-bit RISC-V core in
+22-nm FDSOI technology. \emph{IEEE Transactions on Very Large Scale Integration
+(VLSI) Systems}, 27(11):2629--2640, 2019. doi:10.1109/TVLSI.2019.2926114.
+\bibitem{blackparrot} D.~Petrisko, F.~Gilani, M.~Wyse, D.~C.~Jung, S.~Davidson,
+P.~Gao, C.~Zhao, Z.~Azad, S.~Canakci, B.~Veluri, T.~Guarino, A.~Joshi,
+M.~Oskin, and M.~B.~Taylor. BlackParrot: An agile open-source RISC-V multicore
+for accelerator SoCs. \emph{IEEE Micro}, 40(4):93--102, 2020.
+doi:10.1109/MM.2020.2996145.
 \bibitem{verilator} W.~Snyder. Verilator. \url{https://verilator.org}.
 \bibitem{daikon} M.~D.~Ernst, J.~H.~Perkins, P.~J.~Guo, S.~McCamant,
 C.~Pacheco, M.~S.~Tschantz, and C.~Xiao. The Daikon system for dynamic
