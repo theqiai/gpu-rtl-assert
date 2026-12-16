@@ -1,0 +1,49 @@
+commit,config,triggers,rules,real_alarms_before_divergence,real_alarms,false_alarms,first_real_cycle,divergence_cycle,end_cycle,subject
+0087380f,rva23,1,79349,0,0,15,-1,802,812,Fix mtinst zeroing on traps (#3560)
+00bb5e08,rva23,1,79338,0,10,0,3728,3710,3899,Fix PMP priority of unlocked entries in M-mode (#3767)
+03a98670,rva23,1,79327,0,0,1,-1,674,715,Fix S-mode ECALL delegation in medeleg (#3797)
+07d6e0af,rva23,1,78807,0,0,92,-1,832,847,Do not request a PTE read that PMP denies (#3834)
+0994825c,rva23,1,79417,13,13,79,3157,3252,3252,decoder: enforce fixed-value fields for HLV/HLVX/HSV (rs2/rd) and CBO (rd) (fixes #3463) (#3756)
+172187fb,rva23,3,80144,36,54,3296,3537,3556,3917,Fix mprv mpv vs translation (#3764)
+18bad897,bp1,1,57549,4,4,16,1437,1495,1501,Suppressing tlb misses during misaligned exception
+1f1c4375,rva23,1,79339,2,9,1,563,572,606,Fix mtvec WARL readback and trap dispatch coherence (#3566)
+27a2760e,rva23,1,79354,1,1,29,7499,7511,7524,Do not apply MXR to the G-stage check of a VS-stage PTE read (#3826)
+29f8c5e6,perf64,1,66955,0,0,20,-1,614,652,Check the X bit on an ITLB hit (#3806)
+30509e2f,rva23,1,79310,5,5,6,3426,3532,3606,Do not write the CSR when its access raises a virtual-instruction exc (#3837)
+32d77a8f,bp1,1,57684,3,15,156,1461,1536,1542,Report the faulting half in tval for straddling fetch faults (#1352)
+3355b55c,rva23,4,79726,36,36,889,623,3737,3737,Keep LR on the AMO path of the store unit
+398727c7,rva23,3,79819,0,0,811,-1,3615,3615,Do not accept an AMO while the previous one enters the AMO buffer
+40037521,bp1,2,57754,7,207,262,1298,1301,1321,Apply MPRV to PTW privilege (#1316)
+45724e9f,rva23,1,79554,4,4,550,665,707,723,Raise the page fault of a non-canonical fetch without a page walk (#3870)
+4832e513,rva23,1,79340,0,0,5,-1,1099,1115,Do not mark a two-stage TLB entry as a 64 KiB NAPOT page (#3851)
+48c385ee,bp1,1,57547,0,12,17,1215,1203,1218,Run Debug Mode at M privilege when halted from S/U (#1345)
+4eabe6de,bp1,1,57597,8,16,60,1387,1390,1409,Fixing #1386 by raising an access fault for PTE PPNs wider than the physical address (#1387)
+52159165,rva23,1,79354,1,1,15,3385,3442,3651,Flush the pipeline on writes to the interrupt CSRs (#3807)
+53720358,bp1,1,58240,0,313,1097,1313,1279,2712,Fix priority inversion between redirect and fencei
+5eee2cf7,rva23,2,79443,0,1,209,3294,3250,3334,Give LR the load page fault causes detected in the LSU
+7134d3af,rva23,1,79633,1,3,1256,1241,1264,1285,Take GPA[15:12] from the GVA for a VS-stage NAPOT leaf (#3827)
+7d6726b5,rva23,2,79233,3,3,42,3889,3962,4187,Take M-level interrupts before delegated ones (#3808)
+865e8b4b,rva23,1,79343,2,2,77,579,637,654,Raise an access fault on a bus error of a PTE read (#3816)
+893bca5e,bp1,1,57519,4,16,0,1274,1326,1332,Report the 16-bit encoding in tval for illegal compressed instructions (#1353)
+8a90a483,rva23,1,79332,0,0,11,-1,576,595,"Give menvcfg, senvcfg and henvcfg their own FIOM bit (#3814)"
+8b3019f6,rva23,1,79352,1,1,86,1149,1150,1168,Match HFENCE.GVMA addresses in a G-stage NAPOT range (#3819)
+90790e90,rva23,2,79159,0,0,196,-1,703,720,Report a PMP fault on a page table walk with the cause of the original access (#3700)
+953ebb48,rva23,1,79327,0,0,2,-1,675,693,Raise illegal instruction for WFI in VU-mode when mstatus.TW=1 (#3830)
+98b656ad,rva23,1,79010,0,0,330,-1,7343,7399,Compare all VPN bits on a Svnapot sfence (#3828)
+a197aefe,rva23,1,79125,0,2,20,814,804,858,Check R and MXR for loads on DTLB hits (#3878)
+a8ba697c,rva23,1,79345,0,0,7,-1,4639,4713,Report the page fault instead of the PMP access fault on a load or store #3694 (#3750)
+af72ff5a,bp1,1,57553,0,12,1,1282,1255,1285,Raise NV on signaling-NaN FP-to-FP conversions (#1350)
+c0bd2316,perf64,1,67051,0,0,3,-1,3127,3181,Do not set mstatus.FS to Dirty for a dropped FPU instruction (#3838)
+c736bb19,bp1,2,57053,2,14,2,1229,1237,1243,Drain the pipeline before CSR accesses (#1356)
+cca81385,bp1,1,57555,0,12,0,1298,1295,1301,Fixing #1362 for NV flag setting on fp aux operations
+ce54435f,perf64,1,67099,0,1,66,3027,3018,3082,Take the AES round number from the issuing slot (#3831)
+ddc5753f,rva23,1,79325,0,0,9,-1,612,630,Read hgatp bits 59:58 as zero (#3809)
+e023fa7c,bp1,1,57566,0,12,11,1249,1222,1252,Make debug-mode-only CSRs illegal outside debug mode (#1344)
+e1485b28,rva23,1,79184,3,3,193,1026,1052,1078,Select the instruction or load/store translation state in the PTW (#3836)
+e35d492a,bp1,1,57545,7,19,4,1265,1304,1310,Fixing #1360 by not setting load reservation on cache miss
+e731119d,perf64,1,67053,3,3,32,3101,400000,400000,Do not issue AES and another one-cycle instruction in the same cycle (#3842)
+e8747559,rva23,1,79338,4,4,0,3746,3804,3876,Raise illegal instruction exception for `HFENCE.VVMA`/`HFENCE.GVMA` when in `V=1` mode and `rd!=0` (#3554)
+ea0ea7ae,bp1,1,57553,0,12,0,1271,1259,1274,Implement HPM counters as read-only zero (#1349)
+ecc49a9d,bp1,1,57597,0,1,42,1516,1481,1519,Fixing #1369 by widening scause to 5 bits
+ecc49ffe,rva23,1,79349,0,0,11,-1,995,1008,Raise illegal instruction for a write to hgeip when V=1 (#3824)
+f3546f93,rva23,1,79326,0,0,32,-1,3574,3574,Align the stvec and vstvec BASE to 256 bytes in Vectored mode #3758 #1987

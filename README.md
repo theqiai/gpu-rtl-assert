@@ -169,6 +169,17 @@ The lines cross between 512 and 4,096 rules. Run in the same simulation, the GPU
 
 Screening the 548,132 candidate two-bit rules took 34 simulator runs and under three minutes.
 
+**Real bugs in two other designs** (CVA6 and BlackParrot; 48 fixed bugs brought back by undoing upstream commits one at a time)
+
+| Pass mark, written first | Measured | Met |
+| :--- | ---: | :--- |
+| Catches at least half the bugs before the program goes wrong | 22 of 48 | **no** |
+| A random 512 rules catch at most half as many as all rules | 1 against 22 | yes |
+| At most 20% of unseen tests raise a false alarm | 47 to 60% | **no** |
+| Cheaper than compiled assertions, 71,406 rules on CVA6 | 1.14x against 8.43x run time | yes |
+
+A large rule count is what finds the bugs, but the alarms are too noisy to use as they are: the median bug comes with 20 false ones. Method, data and limits are in [`bugstudy/`](bugstudy/README.md).
+
 <p align="center">
   <img src="assets/exp3_heatmap.svg" alt="Per-epoch switching activity and stall ratios for every unit of the 16-core model" width="92%">
 </p>
@@ -178,9 +189,10 @@ Screening the 548,132 candidate two-bit rules took 34 simulator runs and under t
 
 Read these before relying on any number above. The [report](paper/gpu-rtl-assert.pdf) and the [lab record](docs/study.md) give the detail.
 
-- **It only pays for large rule sets.** Below about a thousand rules, assertions compiled by Verilator are cheaper than capturing for the GPU. The assertion comparison is one simulator, one program and two-bit rules only.
+- **It only pays for large rule sets.** Below about a thousand rules, assertions compiled by Verilator are cheaper than capturing for the GPU. The assertion comparison is one simulator and one program on each of two designs.
 - **Zero-copy barely matters at these row sizes.** Copying each chunk to the GPU costs about 1%. The hypothesis that it would be clearly slower was not supported.
-- **One design, one machine, Metal only.**
+- **One machine, Metal only.** The overhead, flight-recorder and fault-injection results are on Vortex alone; CVA6 and BlackParrot were used only for the real-bug study.
+- **Mined rules are noisy on real bugs.** They caught 22 of 48, and about half of unseen tests raised a false alarm.
 - **The fault result is close to circular.** A flipped pipeline-register bit is exactly what a `COPY` rule forbids; a parity bit per register would do as well. Mined rules are likely invariants: 16 to 22% of them fail on a program they were not mined on.
 - **Low overhead is for a narrow row.** The 3.2% figure captures 16 KB of control state per cycle. The 244 KB row the field rules need was timed once, not benchmarked.
 - **A failure is reported at the end of its 16,384-cycle chunk,** not at its cycle.
@@ -196,6 +208,7 @@ Read these before relying on any number above. The [report](paper/gpu-rtl-assert
 | `patches/` | changes to Vortex: macOS build, hook, fault sites |
 | `schedules/` | randomised run orders used for the timed experiments |
 | `results/` | per-run data and summaries behind every table |
+| `bugstudy/` | real bugs in CVA6 and BlackParrot: plan, scripts, data |
 | `paper/` | technical report, LaTeX source and PDF |
 | `docs/` | full lab record and project page |
 
@@ -214,7 +227,7 @@ Read these before relying on any number above. The [report](paper/gpu-rtl-assert
 
 ## Contributing
 
-Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). The most useful contributions right now are a second design and a backend other than Metal.
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). The most useful contributions right now are ways to cut false alarms from mined rules and a backend other than Metal.
 
 ## License
 

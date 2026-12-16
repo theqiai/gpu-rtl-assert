@@ -1,0 +1,97 @@
+commit,date,config,status,flipped,triggers,subject
+e6846d70,2026-12-10,bp1,no test notices,0,,Tiles: connect bsg_cache_dma_to_wormhole's dest_io_wh_cord_i
+4a2cef1c,2026-12-15,bp1,no test notices,0,,"bp_be_csr: load the boot PC during reset, so a core boots with freeze low (#1405)"
+e6846d70,2026-12-10,bp4,no test notices,0,,Tiles: connect bsg_cache_dma_to_wormhole's dest_io_wh_cord_i
+4a2cef1c,2026-12-15,bp4,no test notices,0,,"bp_be_csr: load the boot PC during reset, so a core boots with freeze low (#1405)"
+eb779fd5,2026-12-10,bp1,no test notices,0,,bp_me_cache_slice: pass the L2's DMA uncached_op through
+f1dcfd61,2026-11-21,bp1,no test notices,0,,Do not bypass the icache data read on a forced TL request (#1392)
+eb779fd5,2026-12-10,bp4,no test notices,0,,bp_me_cache_slice: pass the L2's DMA uncached_op through
+f1dcfd61,2026-11-21,bp4,no test notices,0,,Do not bypass the icache data read on a forced TL request (#1392)
+4eabe6de,2026-11-21,bp1,reproduced,1,pte_ppn_oob,Fixing #1386 by raising an access fault for PTE PPNs wider than the physical address (#1387)
+383059d7,2026-11-20,bp1,no test notices,0,,Size pmpaddr select by num_pmp (#1313) (#1391)
+4eabe6de,2026-11-21,bp4,reproduced,1,pte_ppn_oob,Fixing #1386 by raising an access fault for PTE PPNs wider than the physical address (#1387)
+383059d7,2026-11-20,bp4,no test notices,0,,Size pmpaddr select by num_pmp (#1313) (#1391)
+4bae0ce1,2026-11-15,bp1,no test notices,0,,Actually expand mcycle and minstret to 64b
+18bad897,2026-11-15,bp1,reproduced,1,misaligned_fault,Suppressing tlb misses during misaligned exception
+4bae0ce1,2026-11-15,bp4,no test notices,0,,Actually expand mcycle and minstret to 64b
+18bad897,2026-11-15,bp4,reproduced,1,misaligned_fault,Suppressing tlb misses during misaligned exception
+c0f0c4c8,2026-11-15,bp1,no test notices,0,,Fixing stage misalignment with MIP / SIP reads
+a3248375,2026-11-15,bp1,no test notices,0,,Round FCVT.S.L and FCVT.S.LU once (#1380)
+c0f0c4c8,2026-11-15,bp4,no test notices,0,,Fixing stage misalignment with MIP / SIP reads
+a3248375,2026-11-15,bp4,no test notices,0,,Round FCVT.S.L and FCVT.S.LU once (#1380)
+17a2c059,2026-11-15,bp1,no test notices,0,,Making mcycle and minstret 64 bits
+f556f8f2,2026-11-07,bp1,no test notices,0,,Fixing dcsr.cause width
+17a2c059,2026-11-15,bp4,no test notices,0,,Making mcycle and minstret 64 bits
+f556f8f2,2026-11-07,bp4,no test notices,0,,Fixing dcsr.cause width
+1e6d60b2,2026-11-07,bp1,no test notices,0,,"Fixing #1368 by extending the shamt for immediates, since it is already zero'd in decode"
+ecc49a9d,2026-11-07,bp1,reproduced,1,scause_code_width,Fixing #1369 by widening scause to 5 bits
+1e6d60b2,2026-11-07,bp4,no test notices,0,,"Fixing #1368 by extending the shamt for immediates, since it is already zero'd in decode"
+ecc49a9d,2026-11-07,bp4,reproduced,1,scause_code_width,Fixing #1369 by widening scause to 5 bits
+e35d492a,2026-11-07,bp1,reproduced,1,dcache_lrsc_hum,Fixing #1360 by not setting load reservation on cache miss
+cca81385,2026-11-07,bp1,reproduced,1,fflags_rd_x0,Fixing #1362 for NV flag setting on fp aux operations
+cca81385,2026-11-07,bp4,reproduced,1,fflags_rd_x0,Fixing #1362 for NV flag setting on fp aux operations
+e35d492a,2026-11-07,bp4,no test notices,0,,Fixing #1360 by not setting load reservation on cache miss
+893bca5e,2026-11-07,bp1,reproduced,1,tval_compressed_illegal,Report the 16-bit encoding in tval for illegal compressed instructions (#1353)
+676c8055,2026-11-07,bp1,no test notices,0,,Gate bitmanip decode on bitmanip_support (#1348)
+893bca5e,2026-11-07,bp4,reproduced,1,tval_compressed_illegal,Report the 16-bit encoding in tval for illegal compressed instructions (#1353)
+676c8055,2026-11-07,bp4,no test notices,0,,Gate bitmanip decode on bitmanip_support (#1348)
+038a0f4d,2026-11-06,bp1,revert conflicts,0,,Raise illegal instruction on reserved rounding modes (#1346)
+038a0f4d,2026-11-06,bp4,revert conflicts,0,,Raise illegal instruction on reserved rounding modes (#1346)
+644deeeb,2026-11-06,bp1,revert conflicts,0,,Raise illegal instruction on unsupported and reserved encodings (#1347)
+644deeeb,2026-11-06,bp4,revert conflicts,0,,Raise illegal instruction on unsupported and reserved encodings (#1347)
+ea0ea7ae,2026-11-06,bp1,reproduced,1,hpm_counters_m_mode,Implement HPM counters as read-only zero (#1349)
+e2ef2ee2,2026-11-03,bp1,no test notices,0,,Fixing potential hang for cbo.clean operations
+ea0ea7ae,2026-11-06,bp4,reproduced,1,hpm_counters_m_mode,Implement HPM counters as read-only zero (#1349)
+34fe4a44,2026-11-03,bp1,revert conflicts,0,,Fix shadd instructions and restore bitmanip
+34fe4a44,2026-11-03,bp4,revert conflicts,0,,Fix shadd instructions and restore bitmanip
+e2ef2ee2,2026-11-03,bp4,no test notices,0,,Fixing potential hang for cbo.clean operations
+32d77a8f,2026-10-30,bp1,reproduced,1,tval_straddle_page_fault,Report the faulting half in tval for straddling fetch faults (#1352)
+48c385ee,2026-10-30,bp1,reproduced,1,debug_halt_s_mode,Run Debug Mode at M privilege when halted from S/U (#1345)
+32d77a8f,2026-10-30,bp4,reproduced,1,tval_straddle_page_fault,Report the faulting half in tval for straddling fetch faults (#1352)
+48c385ee,2026-10-30,bp4,reproduced,1,debug_halt_s_mode,Run Debug Mode at M privilege when halted from S/U (#1345)
+e023fa7c,2026-10-30,bp1,reproduced,1,debug_csr_m_mode,Make debug-mode-only CSRs illegal outside debug mode (#1344)
+c736bb19,2026-10-29,bp1,reproduced,2,fs_dirty_fp_load minstret_read_hazard,Drain the pipeline before CSR accesses (#1356)
+e023fa7c,2026-10-30,bp4,reproduced,1,debug_csr_m_mode,Make debug-mode-only CSRs illegal outside debug mode (#1344)
+c736bb19,2026-10-29,bp4,reproduced,2,fs_dirty_fp_load minstret_read_hazard,Drain the pipeline before CSR accesses (#1356)
+22548483,2026-10-14,bp1,revert conflicts,0,,hotfix: typo when disabling bitmanip
+22548483,2026-10-14,bp4,revert conflicts,0,,hotfix: typo when disabling bitmanip
+af72ff5a,2026-10-29,bp1,reproduced,1,fcvt_snan_nv,Raise NV on signaling-NaN FP-to-FP conversions (#1350)
+70cfc5c8,2026-10-11,bp1,no test notices,0,,Disabling bitmanip extension
+af72ff5a,2026-10-29,bp4,reproduced,1,fcvt_snan_nv,Raise NV on signaling-NaN FP-to-FP conversions (#1350)
+70cfc5c8,2026-10-11,bp4,no test notices,0,,Disabling bitmanip extension
+6791c24f,2026-10-07,bp1,no test notices,0,,WFI fix
+56236054,2026-10-07,bp1,no test notices,0,,Bumping basejump and minor fixes for cacc_vdp configuration
+6791c24f,2026-10-07,bp4,no test notices,0,,WFI fix
+56236054,2026-10-07,bp4,no test notices,0,,Bumping basejump and minor fixes for cacc_vdp configuration
+53720358,2026-10-06,bp1,reproduced,1,fencei_coherence,Fix priority inversion between redirect and fencei
+40037521,2026-10-01,bp1,reproduced,2,mprv_debug_page mprv_u_page,Apply MPRV to PTW privilege (#1316)
+53720358,2026-10-06,bp4,no test notices,0,,Fix priority inversion between redirect and fencei
+485817cb,2026-09-22,bp1,does not build,0,,hotfix: missing semicolon
+485817cb,2026-09-22,bp4,does not build,0,,hotfix: missing semicolon
+40037521,2026-10-01,bp4,reproduced,1,mprv_u_page,Apply MPRV to PTW privilege (#1316)
+2b39c50e,2026-09-17,bp1,revert conflicts,0,,Fixing s_external_irq mapping (#1333)
+2b39c50e,2026-09-17,bp4,revert conflicts,0,,Fixing s_external_irq mapping (#1333)
+caf9d9f7,2026-09-18,bp1,no test notices,0,,Add FNMADD to mstatus dirty bit update (#1335)
+b85d331b,2026-09-17,bp1,no test notices,0,,Ignore unsupported satp MODE writes (#1325)
+caf9d9f7,2026-09-18,bp4,no test notices,0,,Add FNMADD to mstatus dirty bit update (#1335)
+a2d9c3a1,2026-09-17,bp1,revert conflicts,0,,Legalizes mpp and prv values for dcsr and mstatus (#1332)
+a2d9c3a1,2026-09-17,bp4,revert conflicts,0,,Legalizes mpp and prv values for dcsr and mstatus (#1332)
+0339afba,2026-09-17,bp1,revert conflicts,0,,Correcting tval setting for various exception codes (#1331)
+0339afba,2026-09-17,bp4,revert conflicts,0,,Correcting tval setting for various exception codes (#1331)
+b85d331b,2026-09-17,bp4,no test notices,0,,Ignore unsupported satp MODE writes (#1325)
+c7b5a03e,2026-09-15,bp1,revert conflicts,0,,Reject writes to read-only counters (#1317)
+c7b5a03e,2026-09-15,bp4,revert conflicts,0,,Reject writes to read-only counters (#1317)
+d71e2e6c,2026-09-15,bp1,revert conflicts,0,,Restrict PMP CSRs to machine mode (#1315)
+d71e2e6c,2026-09-15,bp4,revert conflicts,0,,Restrict PMP CSRs to machine mode (#1315)
+013fa7ab,2026-09-17,bp1,no test notices,0,,Fixing CTZ/CLZ behavior (#1330)
+54cc97de,2026-09-14,bp1,no test notices,0,,Fault on reserved non-leaf PTE A/D/U bits (#1326)
+013fa7ab,2026-09-17,bp4,no test notices,0,,Fixing CTZ/CLZ behavior (#1330)
+0a96e451,2026-09-08,bp1,revert conflicts,0,,Fault on reserved PTE bits (#1320)
+0a96e451,2026-09-08,bp4,revert conflicts,0,,Fault on reserved PTE bits (#1320)
+d6d4bd0e,2026-09-08,bp1,revert conflicts,0,,Fix user counter gates (#1319)
+d6d4bd0e,2026-09-08,bp4,revert conflicts,0,,Fix user counter gates (#1319)
+dc1f6e8c,2026-09-08,bp1,revert conflicts,0,,Check the full superpage PPN (#1318)
+dc1f6e8c,2026-09-08,bp4,revert conflicts,0,,Check the full superpage PPN (#1318)
+27b1d26d,2026-09-08,bp1,revert conflicts,0,,Restrict satp access by privilege (#1314)
+27b1d26d,2026-09-08,bp4,revert conflicts,0,,Restrict satp access by privilege (#1314)
+54cc97de,2026-09-14,bp4,no test notices,0,,Fault on reserved non-leaf PTE A/D/U bits (#1326)

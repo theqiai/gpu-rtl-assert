@@ -15,7 +15,7 @@ Files under `results/` are produced by the scripts in `scripts/` and are not edi
 ## Good first contributions
 
 - The assertion comparison (`scripts/exp7_sva.py`) on a second program, or with the field rules translated.
-- A second design.
+- Ways to cut the false alarms from mined rules (see `bugstudy/`).
 - A backend other than Metal.
 
 ## Reporting a problem

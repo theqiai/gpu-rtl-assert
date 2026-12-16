@@ -1,0 +1,215 @@
+commit,date,config,status,flipped,triggers,subject
+6df28fd4,2026-12-15,rva23,revert conflicts,0,,Drive the unused fields of the YPB ports
+6df28fd4,2026-12-15,perf64,revert conflicts,0,,Drive the unused fields of the YPB ports
+a197aefe,2026-12-15,rva23,reproduced,1,vm_load_xonly_after_hit,Check R and MXR for loads on DTLB hits (#3878)
+a40ea343,2026-12-15,rva23,no test notices,0,,Flush the discarded OBI fetches on the bus (#3881)
+c0bd2316,2026-12-15,rva23,no test notices,0,,Do not set mstatus.FS to Dirty for a dropped FPU instruction (#3838)
+4afba83b,2026-12-14,rva23,no test notices,0,,Fix 32-bit AMOs on the upper word of a 64-bit bus (#3876)
+a40ea343,2026-12-15,perf64,no test notices,0,,Flush the discarded OBI fetches on the bus (#3881)
+a197aefe,2026-12-15,perf64,reproduced,1,vm_load_xonly_after_hit,Check R and MXR for loads on DTLB hits (#3878)
+c0bd2316,2026-12-15,perf64,reproduced,1,fs_dirty_wrong_path,Do not set mstatus.FS to Dirty for a dropped FPU instruction (#3838)
+4afba83b,2026-12-14,perf64,no test notices,0,,Fix 32-bit AMOs on the upper word of a 64-bit bus (#3876)
+45724e9f,2026-12-14,rva23,reproduced,1,vm_noncanonical_fetch,Raise the page fault of a non-canonical fetch without a page walk (#3870)
+0087380f,2026-12-13,rva23,reproduced,1,mtinst_zero_virtual_instruction_rv64,Fix mtinst zeroing on traps (#3560)
+ecd3d0de,2026-12-13,rva23,no test notices,0,,Report a load bus error as a load access fault (#3866)
+3cdb64b1,2026-12-14,rva23,reproduced,1,vm_tlb_multihit,Do not stop the simulation on a multiple TLB hit that the spec allows (#3871)
+45724e9f,2026-12-14,perf64,reproduced,1,vm_noncanonical_fetch,Raise the page fault of a non-canonical fetch without a page walk (#3870)
+0087380f,2026-12-13,perf64,no test notices,0,,Fix mtinst zeroing on traps (#3560)
+ecd3d0de,2026-12-13,perf64,no test notices,0,,Report a load bus error as a load access fault (#3866)
+3cdb64b1,2026-12-14,perf64,reproduced,1,vm_tlb_multihit,Do not stop the simulation on a multiple TLB hit that the spec allows (#3871)
+e4b93e6d,2026-12-12,rva23,revert conflicts,0,,core/macro_decoder.sv: Simplify code
+e4b93e6d,2026-12-12,perf64,revert conflicts,0,,core/macro_decoder.sv: Simplify code
+be087486,2026-12-13,rva23,no test notices,0,,Test that a wrong-path fetch never reads a non-idempotent region (#3840)
+ad074054,2026-12-13,rva23,no test notices,0,,Route read responses by the arbiter grant index (#3849)
+41763b35,2026-12-12,rva23,no test notices,0,,core/macro_decoder.sv: Sort Moore and Mealy signals
+b5bb9983,2026-12-11,rva23,no test notices,0,,Hold the shared TLB lookup in the cycle the walker writes it (#3835)
+be087486,2026-12-13,perf64,no test notices,0,,Test that a wrong-path fetch never reads a non-idempotent region (#3840)
+ad074054,2026-12-13,perf64,no test notices,0,,Route read responses by the arbiter grant index (#3849)
+41763b35,2026-12-12,perf64,no test notices,0,,core/macro_decoder.sv: Sort Moore and Mealy signals
+b5bb9983,2026-12-11,perf64,no test notices,0,,Hold the shared TLB lookup in the cycle the walker writes it (#3835)
+e1485b28,2026-12-11,rva23,reproduced,1,ptw_fetch_hlv_stage,Select the instruction or load/store translation state in the PTW (#3836)
+81e4faec,2026-12-11,rva23,no test notices,0,,mmu: give the DTLB PPN of a request after a misaligned access (#3852)
+e731119d,2026-12-11,rva23,no test notices,0,,Do not issue AES and another one-cycle instruction in the same cycle (#3842)
+edd0799b,2026-12-11,rva23,no test notices,0,,Make hstatus.VSBE follow mstatus.MBE (#3841)
+e1485b28,2026-12-11,perf64,no test notices,0,,Select the instruction or load/store translation state in the PTW (#3836)
+81e4faec,2026-12-11,perf64,no test notices,0,,mmu: give the DTLB PPN of a request after a misaligned access (#3852)
+e731119d,2026-12-11,perf64,reproduced,1,aes_slot1_fu_conflict,Do not issue AES and another one-cycle instruction in the same cycle (#3842)
+edd0799b,2026-12-11,perf64,no test notices,0,,Make hstatus.VSBE follow mstatus.MBE (#3841)
+ad93fcbb,2026-12-11,rva23,no test notices,0,,Do the minstret and minstreth writes instead of the increment on RV32 (#3839)
+2683ea37,2026-12-11,rva23,no test notices,0,,csr_regfile: include VS in the sstatus read and write masks (#3848)
+4832e513,2026-12-11,rva23,reproduced,1,rv64h_p_g_napot_vs_4k,Do not mark a two-stage TLB entry as a 64 KiB NAPOT page (#3851)
+07d6e0af,2026-12-11,rva23,reproduced,1,vm_pte_pmp_fault_store,Do not request a PTE read that PMP denies (#3834)
+ad93fcbb,2026-12-11,perf64,no test notices,0,,Do the minstret and minstreth writes instead of the increment on RV32 (#3839)
+6cc85e3a,2026-12-11,rva23,revert conflicts,0,,Check the X bit for HLVX on a DTLB hit (#3843)
+6cc85e3a,2026-12-11,perf64,revert conflicts,0,,Check the X bit for HLVX on a DTLB hit (#3843)
+2683ea37,2026-12-11,perf64,no test notices,0,,csr_regfile: include VS in the sstatus read and write masks (#3848)
+4832e513,2026-12-11,perf64,no test notices,0,,Do not mark a two-stage TLB entry as a 64 KiB NAPOT page (#3851)
+156d03ef,2026-12-09,rva23,revert conflicts,0,,Rewrite the frontend into blocks with a virtually indexed fetch (#3844)
+156d03ef,2026-12-09,perf64,revert conflicts,0,,Rewrite the frontend into blocks with a virtually indexed fetch (#3844)
+cfe27f80,2026-12-07,rva23,revert conflicts,0,,Take cm.jt / cm.jalt on issue port 1 (#3829)
+cfe27f80,2026-12-07,perf64,revert conflicts,0,,Take cm.jt / cm.jalt on issue port 1 (#3829)
+07d6e0af,2026-12-11,perf64,reproduced,1,vm_pte_pmp_fault_store,Do not request a PTE read that PMP denies (#3834)
+30509e2f,2026-12-11,rva23,reproduced,1,virtual_instr_csr_no_write,Do not write the CSR when its access raises a virtual-instruction exc (#3837)
+a57a4cd0,2026-12-11,rva23,no test notices,0,,Drive the timing field of branch_exception_o (#3850)
+ececb0fd,2026-12-07,rva23,no test notices,0,,Check that BHT and BTB have at least one row (#3832)
+953ebb48,2026-12-07,rva23,reproduced,1,vu_wfi_tw,Raise illegal instruction for WFI in VU-mode when mstatus.TW=1 (#3830)
+30509e2f,2026-12-11,perf64,no test notices,0,,Do not write the CSR when its access raises a virtual-instruction exc (#3837)
+a57a4cd0,2026-12-11,perf64,no test notices,0,,Drive the timing field of branch_exception_o (#3850)
+ececb0fd,2026-12-07,perf64,no test notices,0,,Check that BHT and BTB have at least one row (#3832)
+953ebb48,2026-12-07,perf64,no test notices,0,,Raise illegal instruction for WFI in VU-mode when mstatus.TW=1 (#3830)
+b4e1a357,2026-12-07,rva23,no test notices,0,,Reject reserved rm encodings outside the FP16ALT format (#3833)
+ce54435f,2026-12-07,rva23,no test notices,0,,Take the AES round number from the issuing slot (#3831)
+ecc49ffe,2026-12-07,rva23,reproduced,1,hgeip_write_cause,Raise illegal instruction for a write to hgeip when V=1 (#3824)
+98b656ad,2026-12-07,rva23,reproduced,1,vm_svnapot_64k,Compare all VPN bits on a Svnapot sfence (#3828)
+b4e1a357,2026-12-07,perf64,no test notices,0,,Reject reserved rm encodings outside the FP16ALT format (#3833)
+ce54435f,2026-12-07,perf64,reproduced,1,aes64ks1i_slot1,Take the AES round number from the issuing slot (#3831)
+ecc49ffe,2026-12-07,perf64,no test notices,0,,Raise illegal instruction for a write to hgeip when V=1 (#3824)
+98b656ad,2026-12-07,perf64,no test notices,0,,Compare all VPN bits on a Svnapot sfence (#3828)
+85ae95ae,2026-12-06,rva23,revert conflicts,0,,Fix DTLB two-stage fault priority (#3570)
+85ae95ae,2026-12-06,perf64,revert conflicts,0,,Fix DTLB two-stage fault priority (#3570)
+7134d3af,2026-12-07,rva23,reproduced,1,rv64h_p_vs_napot_gstage,Take GPA[15:12] from the GVA for a VS-stage NAPOT leaf (#3827)
+4fc3d940,2026-12-07,rva23,no test notices,0,,Reject Zcmt with C and D (Zcd) at elaboration (#3822)
+27a2760e,2026-12-07,rva23,reproduced,1,rv64h_p_gstage_mxr_pt,Do not apply MXR to the G-stage check of a VS-stage PTE read (#3826)
+d6633f6e,2026-12-06,rva23,no test notices,0,,Fix CBO load hazard granularity (#3565)
+7134d3af,2026-12-07,perf64,no test notices,0,,Take GPA[15:12] from the GVA for a VS-stage NAPOT leaf (#3827)
+4fc3d940,2026-12-07,perf64,no test notices,0,,Reject Zcmt with C and D (Zcd) at elaboration (#3822)
+27a2760e,2026-12-07,perf64,no test notices,0,,Do not apply MXR to the G-stage check of a VS-stage PTE read (#3826)
+d6633f6e,2026-12-06,perf64,no test notices,0,,Fix CBO load hazard granularity (#3565)
+722c67a4,2026-12-06,rva23,no test notices,0,,Fix store buffer flush in the cycle of a commit (#3784)
+52159165,2026-12-06,rva23,reproduced,1,irq_csr_write_flush,Flush the pipeline on writes to the interrupt CSRs (#3807)
+7d6726b5,2026-12-06,rva23,reproduced,2,irq_deleg_priority irq_hideleg_priority,Take M-level interrupts before delegated ones (#3808)
+8ebf2aea,2026-12-06,rva23,no test notices,0,,Clear mstatus.MPRV when dret returns below M-mode (#3815)
+722c67a4,2026-12-06,perf64,no test notices,0,,Fix store buffer flush in the cycle of a commit (#3784)
+52159165,2026-12-06,perf64,reproduced,1,irq_csr_write_flush,Flush the pipeline on writes to the interrupt CSRs (#3807)
+7d6726b5,2026-12-06,perf64,reproduced,1,irq_deleg_priority,Take M-level interrupts before delegated ones (#3808)
+8ebf2aea,2026-12-06,perf64,no test notices,0,,Clear mstatus.MPRV when dret returns below M-mode (#3815)
+29f8c5e6,2026-12-06,rva23,no test notices,0,,Check the X bit on an ITLB hit (#3806)
+e7af7f35,2026-12-06,rva23,no test notices,0,,Preserve pmpaddr[0] on NAPOT readback for G=1 (#3812)
+8b2d0a11,2026-12-06,rva23,no test notices,0,,Fix *counteren checks for RVH=1 and RVS=0 (#3811)
+a71e81cb,2026-12-06,rva23,no test notices,0,,Clear the low bits of dpc on write (#3813)
+29f8c5e6,2026-12-06,perf64,reproduced,1,vm_fetch_nx_after_load,Check the X bit on an ITLB hit (#3806)
+e7af7f35,2026-12-06,perf64,no test notices,0,,Preserve pmpaddr[0] on NAPOT readback for G=1 (#3812)
+8b2d0a11,2026-12-06,perf64,no test notices,0,,Fix *counteren checks for RVH=1 and RVS=0 (#3811)
+a71e81cb,2026-12-06,perf64,no test notices,0,,Clear the low bits of dpc on write (#3813)
+d22e689c,2026-12-06,rva23,no test notices,0,,Don't forward a CSR result to sfence.vma (#3817)
+8b3019f6,2026-12-06,rva23,reproduced,1,rv64h_p_hfence_gvma_napot,Match HFENCE.GVMA addresses in a G-stage NAPOT range (#3819)
+8a90a483,2026-12-05,rva23,reproduced,1,rv64h_p_envcfg_fiom,"Give menvcfg, senvcfg and henvcfg their own FIOM bit (#3814)"
+ddc5753f,2026-12-05,rva23,reproduced,1,rv64h_p_hgatp_mode_warl,Read hgatp bits 59:58 as zero (#3809)
+d22e689c,2026-12-06,perf64,no test notices,0,,Don't forward a CSR result to sfence.vma (#3817)
+8b3019f6,2026-12-06,perf64,no test notices,0,,Match HFENCE.GVMA addresses in a G-stage NAPOT range (#3819)
+71d62172,2026-12-05,rva23,revert conflicts,0,,Report instruction guest page faults on the second issue port (#3818)
+71d62172,2026-12-05,perf64,revert conflicts,0,,Report instruction guest page faults on the second issue port (#3818)
+8a90a483,2026-12-05,perf64,no test notices,0,,"Give menvcfg, senvcfg and henvcfg their own FIOM bit (#3814)"
+c6ef9a6b,2026-12-03,rva23,revert conflicts,0,,Fix G-stage fetch guest-page fault (#3557)
+c6ef9a6b,2026-12-03,perf64,revert conflicts,0,,Fix G-stage fetch guest-page fault (#3557)
+ddc5753f,2026-12-05,perf64,no test notices,0,,Read hgatp bits 59:58 as zero (#3809)
+865e8b4b,2026-12-05,rva23,reproduced,1,vm_pte_bus_error,Raise an access fault on a bus error of a PTE read (#3816)
+5fd58ad4,2026-12-05,rva23,no test notices,0,,Guard the dcsr read of an ebreak with DebugEn alone (#3800)
+55132272,2026-12-03,rva23,no test notices,0,,Decoder: Reject same-format FP conversions (#3562)
+1f1c4375,2026-12-03,rva23,reproduced,1,mtvec_warl_rv64,Fix mtvec WARL readback and trap dispatch coherence (#3566)
+865e8b4b,2026-12-05,perf64,reproduced,1,vm_pte_bus_error,Raise an access fault on a bus error of a PTE read (#3816)
+5fd58ad4,2026-12-05,perf64,no test notices,0,,Guard the dcsr read of an ebreak with DebugEn alone (#3800)
+55132272,2026-12-03,perf64,no test notices,0,,Decoder: Reject same-format FP conversions (#3562)
+1f1c4375,2026-12-03,perf64,reproduced,1,mtvec_warl_rv64,Fix mtvec WARL readback and trap dispatch coherence (#3566)
+294ac207,2026-12-03,rva23,no test notices,0,,perf_counters: fix RV32 HPM high-half read (#3794)
+03a98670,2026-12-03,rva23,reproduced,1,medeleg_s_ecall_rv64,Fix S-mode ECALL delegation in medeleg (#3797)
+5eee2cf7,2026-12-03,rva23,reproduced,2,lr_exception_cause lr_guest_page_fault,Give LR the load page fault causes detected in the LSU
+3355b55c,2026-12-03,rva23,reproduced,4,lr_exception_cause pmp_lr_load_permission rv64ua_p_lrsc rv64ua_v_lrsc,Keep LR on the AMO path of the store unit
+294ac207,2026-12-03,perf64,no test notices,0,,perf_counters: fix RV32 HPM high-half read (#3794)
+03a98670,2026-12-03,perf64,reproduced,1,medeleg_s_ecall_rv64,Fix S-mode ECALL delegation in medeleg (#3797)
+15a81a26,2026-12-03,rva23,revert conflicts,0,,Check that an AMO in flight is the one the commit stage waits for
+15a81a26,2026-12-03,perf64,revert conflicts,0,,Check that an AMO in flight is the one the commit stage waits for
+ccc411a1,2026-12-03,rva23,does not build,0,,Keep an AMO in the AMO buffer until its response
+ccc411a1,2026-12-03,perf64,does not build,0,,Keep an AMO in the AMO buffer until its response
+5eee2cf7,2026-12-03,perf64,reproduced,1,lr_exception_cause,Give LR the load page fault causes detected in the LSU
+3355b55c,2026-12-03,perf64,reproduced,4,lr_exception_cause pmp_lr_load_permission rv64ua_p_lrsc rv64ua_v_lrsc,Keep LR on the AMO path of the store unit
+82a32d58,2026-12-03,rva23,no test notices,0,,Do not grant an AMO that the HPDcache adapter does not send
+398727c7,2026-12-03,rva23,reproduced,3,lr_exception_cause rv64ua_p_lrsc rv64ua_v_lrsc,Do not accept an AMO while the previous one enters the AMO buffer
+f3c057a5,2026-12-03,rva23,no test notices,0,,Fix decoder: RV32-only and RV64-only Zkn encodings must decode as illegal on the other XLEN (#3599)
+fc2f321b,2026-12-02,rva23,no test notices,0,,Format ex_stage.sv and fpu_wrap.sv with Verible (#3790)
+82a32d58,2026-12-03,perf64,no test notices,0,,Do not grant an AMO that the HPDcache adapter does not send
+398727c7,2026-12-03,perf64,reproduced,1,rv64ua_v_lrsc,Do not accept an AMO while the previous one enters the AMO buffer
+6b628799,2026-12-01,rva23,revert conflicts,0,,fix(frontend): preserve instruction guest page fault without RVC (#3571)
+6b628799,2026-12-01,perf64,revert conflicts,0,,fix(frontend): preserve instruction guest page fault without RVC (#3571)
+f3c057a5,2026-12-03,perf64,no test notices,0,,Fix decoder: RV32-only and RV64-only Zkn encodings must decode as illegal on the other XLEN (#3599)
+fc2f321b,2026-12-02,perf64,no test notices,0,,Format ex_stage.sv and fpu_wrap.sv with Verible (#3790)
+7de40a65,2026-12-02,rva23,no test notices,0,,Move ExceptionAddress to 0x810 for riscv-dbg
+ab57165b,2026-12-01,rva23,no test notices,0,,fix(csr): mark FP state dirty on fflags updates (#3678)
+f6a6b9d5,2026-12-01,rva23,no test notices,0,,Bound the HPDcache write-buffer timeout (#3785)
+e8747559,2026-12-01,rva23,reproduced,1,hfence_rd_non_zero,Raise illegal instruction exception for `HFENCE.VVMA`/`HFENCE.GVMA` when in `V=1` mode and `rd!=0` (#3554)
+7de40a65,2026-12-02,perf64,no test notices,0,,Move ExceptionAddress to 0x810 for riscv-dbg
+4e6e8b37,2026-12-01,rva23,revert conflicts,0,,"lsu: misaligned LR raises load-address-misaligned, not store-address-misaligned (fixes #2455) (#3751)"
+4e6e8b37,2026-12-01,perf64,revert conflicts,0,,"lsu: misaligned LR raises load-address-misaligned, not store-address-misaligned (fixes #2455) (#3751)"
+ab57165b,2026-12-01,perf64,no test notices,0,,fix(csr): mark FP state dirty on fflags updates (#3678)
+f6a6b9d5,2026-12-01,perf64,no test notices,0,,Bound the HPDcache write-buffer timeout (#3785)
+e8747559,2026-12-01,perf64,no test notices,0,,Raise illegal instruction exception for `HFENCE.VVMA`/`HFENCE.GVMA` when in `V=1` mode and `rd!=0` (#3554)
+ad99b0f6,2026-12-01,rva23,no test notices,0,,Flush after PMP CSR writes (#3653)
+a8ba697c,2026-12-01,rva23,reproduced,1,pmp_page_fault_priority,Report the page fault instead of the PMP access fault on a load or store #3694 (#3750)
+172187fb,2026-12-01,rva23,reproduced,3,mprv_mpv_all_cases mprv_mpv_mpp_m mprv_mpv_vsatp,Fix mprv mpv vs translation (#3764)
+e8bcc633,2026-12-01,rva23,no test notices,0,,Fix stale JVT after CSR write (#3786)
+ad99b0f6,2026-12-01,perf64,no test notices,0,,Flush after PMP CSR writes (#3653)
+34f21833,2026-12-01,rva23,revert conflicts,0,,Check LR as a load in the MMU and PMP #3606 #3394 (#3753)
+34f21833,2026-12-01,perf64,revert conflicts,0,,Check LR as a load in the MMU and PMP #3606 #3394 (#3753)
+68f31ecb,2026-11-30,rva23,revert conflicts,0,,Abort cancelled slot-1 mult ops at the mispredict (#3779)
+68f31ecb,2026-11-30,perf64,revert conflicts,0,,Abort cancelled slot-1 mult ops at the mispredict (#3779)
+a8ba697c,2026-12-01,perf64,reproduced,1,pmp_page_fault_priority,Report the page fault instead of the PMP access fault on a load or store #3694 (#3750)
+7726d13b,2026-11-27,rva23,revert conflicts,0,,Fix trap CSR update on ebreak entry to Debug Mode (#3712)
+7726d13b,2026-11-27,perf64,revert conflicts,0,,Fix trap CSR update on ebreak entry to Debug Mode (#3712)
+172187fb,2026-12-01,perf64,no test notices,0,,Fix mprv mpv vs translation (#3764)
+e8bcc633,2026-12-01,perf64,no test notices,0,,Fix stale JVT after CSR write (#3786)
+9a21a931,2026-11-25,rva23,revert conflicts,0,,Report HARDWARE_ERROR only for a load response that retires (#3768)
+9a21a931,2026-11-25,perf64,revert conflicts,0,,Report HARDWARE_ERROR only for a load response that retires (#3768)
+b6b0319c,2026-11-24,rva23,revert conflicts,0,,decoder: aes64ks1i reserved rnum (fixes #3360) (#3754)
+b6b0319c,2026-11-24,perf64,revert conflicts,0,,decoder: aes64ks1i reserved rnum (fixes #3360) (#3754)
+715ca958,2026-11-24,rva23,revert conflicts,0,,"fpu_wrap: gate vector operations, FP16ALT and FP8 decoding on the FPU config (#3760)"
+715ca958,2026-11-24,perf64,revert conflicts,0,,"fpu_wrap: gate vector operations, FP16ALT and FP8 decoding on the FPU config (#3760)"
+90790e90,2026-11-27,rva23,reproduced,2,vm_pte_bus_error vm_pte_pmp_fault_store,Report a PMP fault on a page table walk with the cause of the original access (#3700)
+764b218f,2026-11-27,rva23,no test notices,0,,Fix misaligned LR exception classification (#3770)
+00bb5e08,2026-11-25,rva23,reproduced,1,mmode_unlocked_priority_test,Fix PMP priority of unlocked entries in M-mode (#3767)
+0994825c,2026-11-24,rva23,reproduced,1,hlv_hsv_reserved,decoder: enforce fixed-value fields for HLV/HLVX/HSV (rs2/rd) and CBO (rd) (fixes #3463) (#3756)
+90790e90,2026-11-27,perf64,no test notices,0,,Report a PMP fault on a page table walk with the cause of the original access (#3700)
+764b218f,2026-11-27,perf64,no test notices,0,,Fix misaligned LR exception classification (#3770)
+48e72a53,2026-11-18,rva23,revert conflicts,0,,Discard mispredicted RAS pushes
+48e72a53,2026-11-18,perf64,revert conflicts,0,,Discard mispredicted RAS pushes
+61ece62e,2026-11-17,rva23,does not build,0,,Add an l15 testbench flavour for the OpenPiton L1.5 port
+61ece62e,2026-11-17,perf64,does not build,0,,Add an l15 testbench flavour for the OpenPiton L1.5 port
+00bb5e08,2026-11-25,perf64,reproduced,1,mmode_unlocked_priority_test,Fix PMP priority of unlocked entries in M-mode (#3767)
+e6e73924,2026-11-17,rva23,does not build,0,,Fold NOCType into MemSubsystem
+e6e73924,2026-11-17,perf64,does not build,0,,Fold NOCType into MemSubsystem
+0994825c,2026-11-24,perf64,no test notices,0,,decoder: enforce fixed-value fields for HLV/HLVX/HSV (rs2/rd) and CBO (rd) (fixes #3463) (#3756)
+f3546f93,2026-11-23,rva23,reproduced,1,stvec_vectored_entry,Align the stvec and vstvec BASE to 256 bytes in Vectored mode #3758 #1987
+c8109c0f,2026-11-17,rva23,no test notices,0,,port: Wire the L15 adapter and bring in the OpenPiton wrapper (#3155)
+40e2efcb,2026-11-16,rva23,no test notices,0,,Make hedeleg bits 18 and 19 writable #3732
+6ee4cb7d,2026-11-13,rva23,no test notices,0,,fix(rtl): add missing reset value in caches adapters
+f3546f93,2026-11-23,perf64,no test notices,0,,Align the stvec and vstvec BASE to 256 bytes in Vectored mode #3758 #1987
+c8109c0f,2026-11-17,perf64,no test notices,0,,port: Wire the L15 adapter and bring in the OpenPiton wrapper (#3155)
+08e598b1,2026-11-10,rva23,revert conflicts,0,,Fix instruction guest-page fault priority
+08e598b1,2026-11-10,perf64,revert conflicts,0,,Fix instruction guest-page fault priority
+22214bb3,2026-11-09,rva23,does not build,0,,Bump the HPDcache submodule to master 40d2897 (#3726)
+22214bb3,2026-11-09,perf64,does not build,0,,Bump the HPDcache submodule to master 40d2897 (#3726)
+40e2efcb,2026-11-16,perf64,no test notices,0,,Make hedeleg bits 18 and 19 writable #3732
+6ee4cb7d,2026-11-13,perf64,no test notices,0,,fix(rtl): add missing reset value in caches adapters
+c53ee6e6,2026-11-12,rva23,no test notices,0,,Bump Verilator to v5.050
+1dcee263,2026-10-27,rva23,no test notices,0,,Release a load that faults during its translation from the LSU bypass FIFO
+3e080c3b,2026-10-27,rva23,no test notices,0,,Drop a cancelled Zcmp micro-op whose last micro-op was never issued
+72b1cd39,2026-10-27,rva23,no test notices,0,,Restart the Zcmp expansion from IDLE after a flush
+c53ee6e6,2026-11-12,perf64,no test notices,0,,Bump Verilator to v5.050
+1dcee263,2026-10-27,perf64,no test notices,0,,Release a load that faults during its translation from the LSU bypass FIFO
+3e080c3b,2026-10-27,perf64,no test notices,0,,Drop a cancelled Zcmp micro-op whose last micro-op was never issued
+72b1cd39,2026-10-27,perf64,no test notices,0,,Restart the Zcmp expansion from IDLE after a flush
+cd53eeee,2026-10-27,rva23,no test notices,0,,Keep the first Zcmp move micro-op valid when both write back in the same cycle
+03a9cd39,2026-10-27,rva23,no test notices,0,,"Take the RVFI store data from the store access, not from its result port"
+ddb26b31,2026-10-27,rva23,no test notices,0,,Minor fixes for LSU assertions and tracer logs (#3671)
+8fe2449f,2026-10-23,rva23,no test notices,0,,Fix for the consecutive pop req after a push n pop at status cnt = 1 (#3603)
+cd53eeee,2026-10-27,perf64,no test notices,0,,Keep the first Zcmp move micro-op valid when both write back in the same cycle
+306db18c,2026-10-23,rva23,revert conflicts,0,,Remove the accelerator dispatcher and its unused ports (#3666)
+306db18c,2026-10-23,perf64,revert conflicts,0,,Remove the accelerator dispatcher and its unused ports (#3666)
+03a9cd39,2026-10-27,perf64,no test notices,0,,"Take the RVFI store data from the store access, not from its result port"
+ddb26b31,2026-10-27,perf64,no test notices,0,,Minor fixes for LSU assertions and tracer logs (#3671)
+8fe2449f,2026-10-23,perf64,no test notices,0,,Fix for the consecutive pop req after a push n pop at status cnt = 1 (#3603)
+a045ac6d,2026-10-23,rva23,no test notices,0,,port: Read the ALU operands through local operand_a and operand_b signals (#3214)
+88bf6f0d,2026-10-23,rva23,no test notices,0,,port: Fix the typos left in the files the first typo port skipped (#3029)
+673e15b4,2026-10-19,rva23,no test notices,0,,Align the reset assignments of the load buffer for Verible
+a045ac6d,2026-10-23,perf64,no test notices,0,,port: Read the ALU operands through local operand_a and operand_b signals (#3214)
+88bf6f0d,2026-10-23,perf64,no test notices,0,,port: Fix the typos left in the files the first typo port skipped (#3029)
+673e15b4,2026-10-19,perf64,no test notices,0,,Align the reset assignments of the load buffer for Verible

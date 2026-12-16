@@ -95,7 +95,8 @@
     <li><b>Not a win for small rule sets.</b> Below about a thousand rules, assertions compiled by Verilator are cheaper. The gain is 15% at 13,698 rules.</li>
     <li><b>Zero-copy is worth about 1%</b> at the row sizes that keep overhead low. The hypothesis that it would matter more was not supported.</li>
     <li><b>The fault result is close to circular:</b> a flipped pipeline-register bit is what a copy rule forbids, and a parity bit would do as well.</li>
-    <li><b>One design, one machine, Metal only.</b></li>
+    <li><b>Noisy on real bugs.</b> On 48 fixed bugs brought back in CVA6 and BlackParrot, mined rules caught 22 before the program went wrong, short of the half set as the pass mark, and about half of unseen tests raised a false alarm. See <a href="https://github.com/theqiai/gpu-rtl-assert/tree/main/bugstudy">the bug study</a>.</li>
+    <li><b>One machine, Metal only.</b> The overhead and fault-injection results are on Vortex alone.</li>
   </ul>
 
   <h2>Try it</h2>
