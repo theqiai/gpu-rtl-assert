@@ -14,7 +14,7 @@ Files under `results/` are produced by the scripts in `scripts/` and are not edi
 
 ## Good first contributions
 
-- The assertion comparison (`scripts/exp7_sva.py`) on a second program, or with the field rules translated.
+- The Vortex assertion comparison (`scripts/exp7_sva.py`) on a second program, or with the field rules translated. On CVA6 it has been run with every rule shape (`bugstudy/cost.py`).
 - A better source of rules: conditional or formally proven ones, or mining on random programs. Filtering the mined rules by evidence was tried and failed (see `bugstudy/falsealarms/`).
 - A backend other than Metal.
 
