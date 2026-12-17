@@ -180,6 +180,8 @@ Screening the 548,132 candidate two-bit rules took 34 simulator runs and under t
 
 A large rule count is what finds the bugs, but the alarms are too noisy to use as they are: the median bug comes with 20 false ones. Method, data and limits are in [`bugstudy/`](bugstudy/README.md).
 
+**Filtering the false alarms did not work.** Keeping only rules with strong evidence behind them brings false alarms down to about 20% of unseen tests, but on held-out bugs it catches 0 of the 11 that all rules catch. Most rules that catch a bug hold by coincidence, and break just as easily when a correct design does something new. See [`bugstudy/falsealarms/`](bugstudy/falsealarms/README.md).
+
 <p align="center">
   <img src="assets/exp3_heatmap.svg" alt="Per-epoch switching activity and stall ratios for every unit of the 16-core model" width="92%">
 </p>
@@ -192,7 +194,7 @@ Read these before relying on any number above. The [report](paper/gpu-rtl-assert
 - **It only pays for large rule sets.** Below about a thousand rules, assertions compiled by Verilator are cheaper than capturing for the GPU. The assertion comparison is one simulator and one program on each of two designs.
 - **Zero-copy barely matters at these row sizes.** Copying each chunk to the GPU costs about 1%. The hypothesis that it would be clearly slower was not supported.
 - **One machine, Metal only.** The overhead, flight-recorder and fault-injection results are on Vortex alone; CVA6 and BlackParrot were used only for the real-bug study.
-- **Mined rules are noisy on real bugs.** They caught 22 of 48, and about half of unseen tests raised a false alarm.
+- **Mined rules are noisy on real bugs.** They caught 22 of 48, and about half of unseen tests raised a false alarm. Filtering by evidence cut the false alarms but lost the catches too.
 - **The fault result is close to circular.** A flipped pipeline-register bit is exactly what a `COPY` rule forbids; a parity bit per register would do as well. Mined rules are likely invariants: 16 to 22% of them fail on a program they were not mined on.
 - **Low overhead is for a narrow row.** The 3.2% figure captures 16 KB of control state per cycle. The 244 KB row the field rules need was timed once, not benchmarked.
 - **A failure is reported at the end of its 16,384-cycle chunk,** not at its cycle.
@@ -227,7 +229,7 @@ Read these before relying on any number above. The [report](paper/gpu-rtl-assert
 
 ## Contributing
 
-Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). The most useful contributions right now are ways to cut false alarms from mined rules and a backend other than Metal.
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). The most useful contributions right now are a better source of rules than mining two-signal pairs (conditional or formally proven rules, for example) and a backend other than Metal.
 
 ## License
 

@@ -11,7 +11,9 @@ Pass marks were written first, in [PLAN.md](PLAN.md). **Two of four were met.**
 | B4 all rules cheaper on the GPU than compiled in | intervals apart | 1.14x [1.13, 1.15] against 8.43x [8.37, 8.49] | yes |
 
 In short: a large rule count is what finds the bugs, and only the GPU makes it
-affordable, but the alarms are too noisy to use as they are.
+affordable, but the alarms are too noisy to use as they are. A later attempt to
+filter the noise out failed, and showed that much of the catching is done by weak,
+coincidental rules: see [falsealarms/](falsealarms/README.md).
 
 ## Designs and bugs
 

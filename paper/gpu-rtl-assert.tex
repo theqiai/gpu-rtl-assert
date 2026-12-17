@@ -49,7 +49,8 @@ injected single-bit upsets. A second study, with pass marks written first,
 brings back 48 fixed bugs in two other processors, CVA6 and BlackParrot: mined
 rules catch 22 before the program goes wrong, just short of the half required,
 where a random 512 of them catch one; but about half of unseen tests raise a
-false alarm. The report states plainly what is not new, what was
+false alarm, and a filter that brings that down to a fifth catches none of the
+11 held-out bugs that the full set catches. The report states plainly what is not new, what was
 not measured, and where a hypothesis failed: avoiding the copy to the GPU, the
 feature the design is named for, is worth about 1\% at the row sizes that keep
 overhead low. Code, data and scripts are open source.
@@ -92,8 +93,8 @@ engineering report, not a claim of a new method. Its contributions are:
 \item A case study that uses the pipeline to screen mined rules and score them
   by fault injection (Section~\ref{sec:mining}).
 \item A study of mined rules on 48 real, already fixed bugs in two other
-  processors, against pass marks set in advance, two of which were missed
-  (Section~\ref{sec:bugs}).
+  processors, against pass marks set in advance, two of which were missed, and
+  a failed attempt to filter out the false alarms (Section~\ref{sec:bugs}).
 \end{itemize}
 
 \section{Design}\label{sec:design}
@@ -482,6 +483,49 @@ departed from the plan: candidates were drawn from bits that toggle on the
 fixed build in any test, the failing ones included. Dropping every rule that
 could have gained from this still leaves 22 bugs caught.
 
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+ & Rules & Unseen tests alarmed & Bugs caught & Random, same size \\
+\midrule
+All rules           & 67{,}099 & 51\%, 62\% & 11 & 11 \\
+Filter, 30\% target & 8{,}843  & 32\%, 31\% & 1  & 6 \\
+Filter, 18\% target & 3{,}917  & 19\%, 20\% & 0  & 4 \\
+\bottomrule
+\end{tabular}
+\caption{The filter on held-out data: 31 bugs (17 in CVA6, 14 in BlackParrot) and
+the tests of the second CVA6 configuration and of BlackParrot, by 10-fold
+cross-validation. Rules are the median per bug. The last column is the number
+caught by a random subset of the same size (medians of 100 draws, added over the
+two designs).}
+\label{tab:filter}
+\end{table}
+
+\paragraph{Filtering the false alarms.} A rule that never failed may only have
+lacked the chance, so a natural remedy is to keep the rules with the most
+evidence. The mining tests give, for each two-bit rule, the number of failures to
+expect if its two signals moved independently. Rules were ranked by this number
+(field rules by the tests that exercised them) and cut where at most 18\% of the
+mining tests would have raised an alarm if left out. Nothing here needs the
+fixed design. The filter was tuned on 17 CVA6 bugs, fixed in writing with three
+pass marks, and applied once to the other 31 bugs.
+
+It fails (Table~\ref{tab:filter}). False alarms fall to 19.4 and 20.2\% of
+unseen tests, the second just over the mark of 20\%, but none of the 11 bugs
+that all rules catch is still caught, where the mark was 75\%. A random subset of
+the same size does no worse. The reason is that most rules that catch a bug are
+weakly supported: they hold because two signals rarely met in the tests. A bug
+drives the design into a new situation and breaks them, and so does a correct
+design in a new situation. Over all 48 bugs, in only 4 of the 22 caught does the
+best bug-catching rule rank in the top 6\% by evidence, about what the cut keeps.
+Screening 3.9 million candidates per build for well-supported pairs gave more
+strong rules but caught 6 of the 17 tuning bugs, against 11 for the original set.
+
+This changes how Table~\ref{tab:subset} should be read. Many rules are needed,
+but much of the effect comes from many coincidental rules covering many
+situations, not from many real properties of the design.
+
 \section{Related work}
 
 \emph{Assertion and invariant mining.} Daikon~\cite{daikon} introduced likely
@@ -512,7 +556,8 @@ on the CPU, reactive and unmodified, and only the checking moves.
   32{,}768 rules (Figure~\ref{fig:sweep}) uses synthetic rules and was not
   repeated with compiled assertions.
 \item \textbf{Mined rules are noisy.} On real bugs they caught 22 of 48, and
-  about half of unseen tests raised a false alarm (Section~\ref{sec:bugs}).
+  about half of unseen tests raised a false alarm. Keeping only well-supported
+  rules cuts the false alarms but loses the catches too (Section~\ref{sec:bugs}).
 \item \textbf{One machine, one GPU API.} Everything ran on one M4 with Metal.
   Sections~\ref{sec:eval} and~\ref{sec:mining} are on Vortex alone; CVA6 and
   BlackParrot appear only in the bug study. Nothing here says how a discrete GPU with a real copy would
@@ -540,8 +585,10 @@ the model, that is a loss below about a thousand rules. Above that it is a
 gain, 15\% at fourteen thousand rules on the larger model and more than
 sevenfold at seventy-one thousand on the smaller one, with no rebuild when the
 rules change. On real bugs the large rule count is what did the catching, 22 of
-48 against 1 for a random 512, but that is short of the mark set in advance, and
-the false alarms have to come down before such rules are of practical use. The part of the
+48 against 1 for a random 512, but that is short of the mark set in advance, the
+false alarms are too many for practical use, and filtering by evidence removed
+the catches along with them. What stands is the cost of checking, not the value of
+mined rules for finding bugs. The part of the
 design that sounded most important, avoiding the copy, turned out to matter
 least at practical row sizes.
 
