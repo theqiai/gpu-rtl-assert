@@ -43,8 +43,7 @@ A typical one holds because two signals rarely met in the tests. A bug drives th
 design into a new situation and such a rule breaks; so does a correct design in a new
 situation. The mining tests do not tell the two apart.
 
-This also changes how to read the bug study. "Many rules are needed" is true, but much
-of the effect is many weak rules covering many situations, not many real properties of
+The bug study showed that many rules are needed, but much of the effect is many weak rules covering many situations, not many real properties of
 the design.
 
 ## Also tried, on the tuning bugs only
@@ -55,8 +54,8 @@ the design.
   1 at the 18% target.
 - **Minimum number of tests, a logistic model, the history of a signal's other rules**:
   1 to 5 of 11 at a 20% target.
-- **More tests.** With no filter, going from 160 to 300 mining tests lowers the unseen
-  tests that alarm from 71% to 49%. It helps, but slowly.
+- **More tests.** This helps, but slowly: with no filter, going from 160 to 300 mining tests
+  lowers the unseen tests that alarm from 71% to 49%.
 
 ## Limits
 

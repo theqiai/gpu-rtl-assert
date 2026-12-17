@@ -29,29 +29,26 @@ A Zero-Copy Pipeline on Unified Memory}\\[4pt]
 
 \begin{abstract}
 \noindent
-Tracing, coverage and assertions are what make RTL simulation useful, and they
-are also what make it slow. This report describes \emph{UMA-VerifyPipe}, a small
+RTL simulation depends on tracing, coverage and assertions, and all three slow
+it down. This report describes \emph{UMA-VerifyPipe}, a small
 library that moves that work off the simulator thread. A Verilator model copies
 one row of design state per clock cycle into a ring buffer that the CPU and the
 integrated GPU of an Apple~M4 both address; Metal compute kernels count toggles
 and check rules on full chunks while the simulator keeps running. On a 16-core
 Vortex GPGPU model the pipeline costs 3.2\% of wall time (95\% CI 2.3 to 4.0\%)
 with 4{,}096 rules, and that cost does not move between 0 and 32{,}768 rules.
-Against the baseline that matters, the same rules compiled into the model by
-Verilator as SystemVerilog assertions, the answer depends on how many there
-are: below about a thousand rules compiled assertions are cheaper, at 4{,}096
+Against the same rules compiled into the model by Verilator as SystemVerilog
+assertions, the result depends on how many there are: below about a thousand rules compiled assertions are cheaper, at 4{,}096
 they cost 6.0\% against 2.5\% on the GPU, and at 13{,}698 they cost 17.9\%
 against 2.2\%. A
 flight recorder built on the ring keeps a 24~MB window around a failure where a
 full VCD of the same run is 280 to 295~GB. As a use case, half a million
 candidate rules are mined from the design's behaviour and scored against 1{,}600
-injected single-bit upsets. A second study, with pass marks written first,
-brings back 48 fixed bugs in two other processors, CVA6 and BlackParrot: mined
-rules catch 22 before the program goes wrong, just short of the half required,
-where a random 512 of them catch one; but about half of unseen tests raise a
-false alarm, and a filter that brings that down to a fifth catches none of the
-11 held-out bugs that the full set catches. The report states plainly what is not new, what was
-not measured, and where a hypothesis failed: avoiding the copy to the GPU, the
+injected single-bit upsets. A second study, with pass marks written first, brings back 48 fixed bugs in two
+other processors, CVA6 and BlackParrot. Mined rules catch 22 before the program
+goes wrong, just short of the half required, where a random 512 of them catch
+one. About half of unseen tests raise a false alarm, and a filter that brings that down to a fifth catches none of the
+11 held-out bugs that the full set catches. One hypothesis failed: avoiding the copy to the GPU, the
 feature the design is named for, is worth about 1\% at the row sizes that keep
 overhead low. Code, data and scripts are open source.
 \end{abstract}
@@ -61,10 +58,9 @@ overhead low. Code, data and scripts are open source.
 A Verilator model of a mid-sized SoC runs at tens of kilohertz on one core.
 Turning on waveform tracing or switching-activity collection cuts that by a
 factor of four or more, and every assertion compiled into the model adds work
-to every simulated cycle. The usual answer is to trace less. This report asks a
-different question: on a machine where the CPU and GPU share physical memory,
-how much of the checking can be done on the GPU, concurrently, without the
-simulator waiting for it?
+to every simulated cycle. The usual answer is to trace less. This report measures how much of the checking a GPU can do
+concurrently, without the simulator waiting for it, on a machine where the CPU
+and GPU share physical memory.
 
 The idea of monitoring a CPU program from a GPU is not new. Berkovich et
 al.~\cite{berkovich13} did it for software in 2013 with the architecture used
@@ -142,8 +138,7 @@ reaching across buffers. A full chunk is committed asynchronously
 \paragraph{Rule kernel.} Rules are evaluated in two passes. The first turns
 every distinct \emph{term} that any rule refers to into a bitstream, one bit per
 cycle, sweeping the ring in memory order. The second evaluates each rule on two
-bitstreams, 32 cycles per word. Sharing terms is what keeps the cost of a rule
-low: 32{,}768 rules over a 16~KB row take about 18~ms of GPU time per chunk.
+bitstreams, 32 cycles per word. Sharing terms keeps the cost of a rule low: 32{,}768 rules over a 16~KB row take about 18~ms of GPU time per chunk.
 The single-bit shapes are bounded response, stability and mutual exclusion with
 a window of 1 to 15 cycles. Four shapes over a \emph{field} of 1 to 4{,}096 bits
 were added later: \code{ONEHOT}, \code{ONEHOT0}, \code{EQUAL} (a field equals a
@@ -232,9 +227,8 @@ cycles, median of 5 runs). With no rules the two arms run at 15.67 and
 \label{fig:sweep}
 \end{figure}
 
-\paragraph{Rule count.} Figure~\ref{fig:sweep} is the result the design exists
-for. With the rules on the GPU, median wall time moves by at most 0.2\% between
-0 and 32{,}768 rules. The CPU loop, which evaluates the rules in the simulator
+\paragraph{Rule count.} With the rules on the GPU, median wall time moves by at most
+0.2\% between 0 and 32{,}768 rules (Figure~\ref{fig:sweep}). The CPU loop, which evaluates the rules in the simulator
 thread each cycle with no trace file involved, costs about 2.3~ns per rule per
 cycle and is 2.2 times slower at 32{,}768 rules. The experiment was designed
 expecting a tenfold drop; on this model a cycle already takes about 63~\textmu s,
@@ -260,8 +254,8 @@ the model.}
 \end{table}
 
 \paragraph{Against compiled assertions.} The CPU loop above is this library's
-own evaluator, not what a Verilator user would write. For the comparison that
-matters, the mined two-bit rules of Section~\ref{sec:mining} were translated to
+own evaluator, not what a Verilator user would write. To compare with what a user
+would write, the mined two-bit rules of Section~\ref{sec:mining} were translated to
 concurrent SystemVerilog assertions over \code{\$past}, bound into the design
 and compiled by Verilator with \code{-{}-assert}. Verilator accepted 13{,}698 of
 the 13{,}819 rules; the rest name signals that exist only inside the generated
@@ -273,11 +267,11 @@ per cycle against 2.8~ns, and below roughly a thousand rules they are the
 cheapest option: they cost nothing measurable, while capture alone costs the
 GPU path 2\%. The lines cross between 512 and 4{,}096 rules. At 13{,}698 rules
 the model with assertions is 15\% slower than the GPU path (ratio 1.15, CI 1.12
-to 1.19). So the claim that survives is narrower than the one the project
-started with: offloading pays for rule sets in the thousands, which is the
-regime of mined or generated rules, not of hand-written ones.
+to 1.19). Offloading therefore pays for rule sets in the thousands, a size reached by
+mined or generated rules and not by hand-written ones. That is a narrower claim
+than the one the project started with.
 
-Two things outside the table also differ. A rule set on the GPU is a file read
+The two also differ in ways the table does not show. A rule set on the GPU is a file read
 at start-up, so the 34 screening runs of Section~\ref{sec:mining} used one
 binary; every change to a compiled assertion set is a rebuild of about 100~s on
 this model. In the other direction, an assertion reports at its cycle and the
@@ -287,8 +281,7 @@ The translation was checked by running the GPU and the assertions in the same
 process on the assertion build, on three programs. They flag exactly the same
 rules, for example 695 on \code{conv3} and 516 on \code{bfs} at the largest
 size. That check covers the 4{,}886 rules whose signals lie in that build's
-captured row. Getting there took two corrections that are worth recording:
-never-reset registers start with different random values in two separate
+captured row. Two corrections were needed first: never-reset registers start with different random values in two separate
 builds, so rule verdicts cannot be compared across builds; and a bit of a
 multi-dimensional packed signal has to be read through a flat copy.
 
@@ -325,8 +318,7 @@ Daikon~\cite{daikon}, GoldMine~\cite{goldmine} and HARM~\cite{harm}, and
 scores them by fault injection as Taatizadeh and Nicolici~\cite{taatizadeh16}
 do for bit-flip detection. Their method is the stronger one: they start from
 GoldMine assertions that a formal tool has proven, while the rules here are only
-checked on more programs. The point here is that the screening fits in minutes
-on a desktop.
+checked on more programs. The screening here fits in minutes on a desktop.
 
 \paragraph{Mining.} For every captured bit of S3, eight random partner bits
 from the same module instance give 548{,}132 candidate two-bit rules. Checking
@@ -370,7 +362,7 @@ rules catch 49 of the 51 program-breaking faults, one cycle after the flip at
 the median, where the two-bit rules catch 22 with a median delay of about
 3{,}000 cycles.
 
-Three cautions belong next to that number. First, it is close to circular: a
+Three cautions apply to that number. First, it is close to circular: a
 flip in a pipeline register is exactly what ``this register changes only to
 what its source held'' forbids, and a parity bit per register would do as well.
 A fault in combinational logic or a memory would be a different test. Second,
@@ -382,7 +374,8 @@ did not affect the program, so a firing rule does not mean a wrong result.
 \section{Real bugs in two other designs}\label{sec:bugs}
 
 The results so far show that many rules are affordable, not that they are
-useful. This section tests that on real bugs in designs other than Vortex. Four
+useful. This section tests whether they are, on real bugs in designs other than
+Vortex. Four
 pass marks were written down before any rule was mined on these designs
 (\code{bugstudy/PLAN.md}); Table~\ref{tab:marks} gives the outcome.
 
@@ -438,9 +431,8 @@ median of 100 draws.}
 \paragraph{Detection.} In time, the rules catch 15 of 34 bugs in CVA6 and 7 of
 14 in BlackParrot. Counting alarms at any point before the test ends gives 33
 of 48, but that includes alarms set off by the test's own failure code.
-Table~\ref{tab:subset} is the result that bears on this project: small random
-subsets find almost nothing, and the number caught is still rising at the full
-set. CVA6's own assertions fire on one of its 34 bugs, one that the mined rules
+Small random subsets find almost nothing, and the number caught is still rising
+at the full set (Table~\ref{tab:subset}). CVA6's own assertions fire on one of its 34 bugs, one that the mined rules
 miss; BlackParrot was built without its assertions, as its own build does.
 
 \begin{table}[t]
@@ -511,7 +503,7 @@ mining tests would have raised an alarm if left out. Nothing here needs the
 fixed design. The filter was tuned on 17 CVA6 bugs, fixed in writing with three
 pass marks, and applied once to the other 31 bugs.
 
-It fails (Table~\ref{tab:filter}). False alarms fall to 19.4 and 20.2\% of
+The filter fails (Table~\ref{tab:filter}). False alarms fall to 19.4 and 20.2\% of
 unseen tests, the second just over the mark of 20\%, but none of the 11 bugs
 that all rules catch is still caught, where the mark was 75\%. A random subset of
 the same size does no worse. The reason is that most rules that catch a bug are
@@ -522,8 +514,8 @@ best bug-catching rule rank in the top 6\% by evidence, about what the cut keeps
 Screening 3.9 million candidates per build for well-supported pairs gave more
 strong rules but caught 6 of the 17 tuning bugs, against 11 for the original set.
 
-This changes how Table~\ref{tab:subset} should be read. Many rules are needed,
-but much of the effect comes from many coincidental rules covering many
+So although Table~\ref{tab:subset} shows that many rules are needed, much of the
+effect comes from many coincidental rules covering many
 situations, not from many real properties of the design.
 
 \section{Related work}

@@ -55,7 +55,7 @@
   </div>
 
   <h2>Summary</h2>
-  <p class="lede">Tracing, coverage and assertions are what make RTL simulation useful, and they are what make it slow. This project moves that work off the simulator thread.</p>
+  <p class="lede">RTL simulation depends on tracing, coverage and assertions, and all three slow it down. This project moves that work off the simulator thread.</p>
   <p>A Verilator model copies one row of design state per clock cycle into a ring buffer that the CPU and the integrated GPU of an Apple M4 both address. Metal compute kernels count toggles and check rules on full chunks while the simulator keeps running. No RTL is changed.</p>
 
   <div class="stats">
@@ -89,10 +89,10 @@
     <figcaption>Activity and stall map of the 16-core model, computed on the GPU for about 1% of wall time.</figcaption>
   </figure>
 
-  <h2>What this is not</h2>
+  <h2>Limits and prior work</h2>
   <ul>
-    <li><b>Not a new method.</b> GPU monitoring of CPU programs, GPU invariant mining and bit-flip scoring of mined assertions all have prior work, cited in the report.</li>
-    <li><b>Not a win for small rule sets.</b> Below about a thousand rules, assertions compiled by Verilator are cheaper. The gain is 15% at 13,698 rules.</li>
+    <li><b>The method is not new.</b> GPU monitoring of CPU programs, GPU invariant mining and bit-flip scoring of mined assertions all have prior work, cited in the report.</li>
+    <li><b>Small rule sets do not benefit.</b> Below about a thousand rules, assertions compiled by Verilator are cheaper. The gain is 15% at 13,698 rules.</li>
     <li><b>Zero-copy is worth about 1%</b> at the row sizes that keep overhead low. The hypothesis that it would matter more was not supported.</li>
     <li><b>The fault result is close to circular:</b> a flipped pipeline-register bit is what a copy rule forbids, and a parity bit would do as well.</li>
     <li><b>Noisy on real bugs.</b> On 48 fixed bugs brought back in CVA6 and BlackParrot, mined rules caught 22 before the program went wrong, short of the half set as the pass mark, and about half of unseen tests raised a false alarm. Filtering for well-supported rules cut the false alarms but lost the catches too. See <a href="https://github.com/theqiai/gpu-rtl-assert/tree/main/bugstudy">the bug study</a>.</li>

@@ -10,8 +10,8 @@ Pass marks were written first, in [PLAN.md](PLAN.md). **Two of four were met.**
 | B3 tests left out of mining that raise a false alarm | at most 20% | 48%, 47% (CVA6), 60% (BlackParrot) | **no** |
 | B4 all rules cheaper on the GPU than compiled in | intervals apart | 1.14x [1.13, 1.15] against 8.43x [8.37, 8.49] | yes |
 
-In short: a large rule count is what finds the bugs, and only the GPU makes it
-affordable, but the alarms are too noisy to use as they are. A later attempt to
+Finding the bugs takes a large rule count, and only the GPU makes that affordable,
+but the alarms are too noisy to use as they are. A later attempt to
 filter the noise out failed, and showed that much of the catching is done by weak,
 coincidental rules: see [falsealarms/](falsealarms/README.md).
 

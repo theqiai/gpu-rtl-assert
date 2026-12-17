@@ -23,7 +23,7 @@
 
 ---
 
-Tracing, coverage and assertions are what make RTL simulation useful, and they are what make it slow. `gpu-rtl-assert` moves that work off the simulator thread. The Verilated model copies one row of design state per clock cycle into a ring buffer that the CPU and the integrated GPU both address. Metal compute kernels count toggles and check rules on full chunks while the simulator carries on.
+RTL simulation depends on tracing, coverage and assertions, and all three slow it down. `gpu-rtl-assert` moves that work off the simulator thread. The Verilated model copies one row of design state per clock cycle into a ring buffer that the CPU and the integrated GPU both address. Metal compute kernels count toggles and check rules on full chunks while the simulator carries on.
 
 <p align="center">
   <img src="assets/rule_sweep.svg" alt="Simulation speed against rule count: flat with rules on the GPU, falling for assertions compiled by Verilator and faster still for a per-cycle CPU loop" width="720">
@@ -39,9 +39,9 @@ Tracing, coverage and assertions are what make RTL simulation useful, and they a
 - **No RTL changes.** A generator reads the Verilated model and emits the capture function. The instrumented and the bare simulator run the same model.
 - **Flight recorder.** On a failure, a 24 MB window around the failing cycle is on disk 0.45 s later. A full VCD of the same run is 280 to 295 GB.
 - **Checked three ways.** GPU kernels, an independent CPU evaluator and a brute-force oracle agree on 103 unit-test cases and on real Vortex traffic.
-- **Everything is here.** Run schedules, per-run data for every table, and the scripts that regenerate them.
+- **Data and scripts included.** The repository has the run schedules, per-run data for every table, and the scripts that regenerate them.
 
-This is an engineering project and a measured study, not a new verification method. Monitoring a CPU program from a GPU, mining invariants on a GPU, and scoring mined assertions by bit-flip injection all have prior work; the [report](paper/gpu-rtl-assert.pdf) says where.
+This is an engineering project and a measured study, not a new verification method. Monitoring a CPU program from a GPU, mining invariants on a GPU, and scoring mined assertions by bit-flip injection all have prior work, cited in the [report](paper/gpu-rtl-assert.pdf).
 
 ## Quick start
 
@@ -178,7 +178,7 @@ Screening the 548,132 candidate two-bit rules took 34 simulator runs and under t
 | At most 20% of unseen tests raise a false alarm | 47 to 60% | **no** |
 | Cheaper than compiled assertions, 71,406 rules on CVA6 | 1.14x against 8.43x run time | yes |
 
-A large rule count is what finds the bugs, but the alarms are too noisy to use as they are: the median bug comes with 20 false ones. Method, data and limits are in [`bugstudy/`](bugstudy/README.md).
+Finding the bugs takes a large rule count, but the alarms are too noisy to use as they are: the median bug comes with 20 false ones. Method, data and limits are in [`bugstudy/`](bugstudy/README.md).
 
 **Filtering the false alarms did not work.** Keeping only rules with strong evidence behind them brings false alarms down to about 20% of unseen tests, but on held-out bugs it catches 0 of the 11 that all rules catch. Most rules that catch a bug hold by coincidence, and break just as easily when a correct design does something new. See [`bugstudy/falsealarms/`](bugstudy/falsealarms/README.md).
 
